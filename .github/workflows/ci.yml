@@ -56,6 +56,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: rust, key: android }
       - run: flutter build apk --release
+      # Only Dart names it, so the shrinker takes it for unused; without it there are no notifications.
+      - name: The notification icon is in it
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$aapt2" dump resources build/app/outputs/flutter-apk/app-release.apk > resources.txt
+          grep drawable/ic_notification resources.txt
       - uses: actions/upload-artifact@v7
         with:
           name: terminalvibe-android
