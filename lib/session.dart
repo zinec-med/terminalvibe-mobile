@@ -34,7 +34,9 @@ class Session extends ChangeNotifier {
   );
 
   final Desktop desktop;
-  final Paired paired;
+
+  /// As the phone calls it: it can be renamed here.
+  Paired paired;
   late final List<StreamSubscription<void>> _subs;
   final _attention = StreamController<Attention>.broadcast();
   final _open = <String, (ThreadStore, int)>{};
@@ -50,6 +52,7 @@ class Session extends ChangeNotifier {
   final drafts = <String, String>{};
 
   Stream<Attention> get attention => _attention.stream;
+  String get name => paired.name.isEmpty ? status.name : paired.name;
   bool get online => status.state == LinkState.online;
 
   /// The same thread may be on the way back more than once: they share it.

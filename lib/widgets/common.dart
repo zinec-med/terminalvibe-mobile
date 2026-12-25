@@ -1099,15 +1099,15 @@ class LinkBar extends StatelessWidget {
       final s = session.status, t = context.tones;
       final (icon, text, action) = switch (s.state) {
         LinkState.online => (null, '', null),
-        LinkState.connecting => (null, 'Looking for ${s.name}…', null),
+        LinkState.connecting => (null, 'Looking for ${session.name}…', null),
         LinkState.offline => (
           LucideIcons.wifiOff,
-          'Can’t reach ${s.name}. Is it on, and on the same network?',
+          'Can’t reach ${session.name}. Is it on, and on the same network?',
           ('Retry', session.desktop.refresh),
         ),
         LinkState.unpaired => (
           LucideIcons.keyRound,
-          '${s.name} has a new key.',
+          '${session.name} has a new key.',
           onPair == null ? null : ('Pair again', onPair!),
         ),
       };

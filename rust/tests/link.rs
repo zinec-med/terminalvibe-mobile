@@ -221,3 +221,17 @@ fn until(what: &str, f: impl Fn() -> bool) {
         std::thread::sleep(Duration::from_millis(10));
     }
 }
+/// A computer that sleeps: the connection stands, and nothing comes over it.
+#[test]
+fn does_not_wait_long_for_a_sleeping_desktop() {
+    let f = fake(KEY);
+    let l = Link::new(vec![f.url.clone()], KEY.into());
+    l.find().unwrap();
+    let asleep = f.threads.lock().unwrap();
+    let t = Instant::now();
+    // Its ping still answers here, so this is the longest way: asked, found again, asked again.
+    assert!(matches!(l.poll("/api/threads"), Err(Fail::Offline(_))));
+    assert!(t.elapsed() < Duration::from_secs(15), "{:?}", t.elapsed());
+    drop(asleep);
+    assert!(l.poll("/api/threads").is_ok());
+}

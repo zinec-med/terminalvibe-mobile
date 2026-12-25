@@ -103,6 +103,7 @@ class AppState extends State<App> with WidgetsBindingObserver {
     final p = store.active;
     final had = _session?.paired;
     if (had?.id == p?.id && had?.token == p?.token && had?.urls == p?.urls) {
+      if (p != null) _session?.paired = p;
       return _heard();
     }
     final old = _session;
@@ -149,7 +150,7 @@ class AppState extends State<App> with WidgetsBindingObserver {
           if (work.isNotEmpty)
             work.length == 1 ? 'One agent works' : '${work.length} agents work',
         ].join(' · '),
-        work.isEmpty ? s.status.name : work.map((r) => r.title).join(', '),
+        work.isEmpty ? s.name : work.map((r) => r.title).join(', '),
       );
     }
   }

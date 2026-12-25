@@ -259,7 +259,7 @@ class _Head extends StatelessWidget implements PreferredSizeWidget {
                               const SizedBox(width: 11),
                               Flexible(
                                 child: Text(
-                                  store.active?.name ?? session.status.name,
+                                  session.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(

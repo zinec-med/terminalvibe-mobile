@@ -296,7 +296,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
                           child: blank
                               ? _hero(t, h)
                               : _id != null && h == null
-                              ? const Center(child: Pulse(size: 26))
+                              ? _s.status.state == LinkState.offline
+                                    ? Blank(
+                                        icon: LucideIcons.wifiOff,
+                                        title: 'Can’t reach ${_s.name}',
+                                        text: 'This thread hasn’t been opened on this phone before. It appears as soon as the desktop answers.',
+                                        action: Pill(
+                                          label: 'Try again',
+                                          onTap: _s.desktop.refresh,
+                                        ),
+                                      )
+                                    : const Center(child: Pulse(size: 26))
                               : Builder(
                                   // Its context knows the bar that lies on top.
                                   builder: (context) => _chat(

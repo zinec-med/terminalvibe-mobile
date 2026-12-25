@@ -11,6 +11,9 @@ use ureq::{Agent, Body, Error};
 const CONNECT: Duration = Duration::from_secs(4);
 /// The desktop itself waits up to 12 seconds for an agent's answer (models, commands).
 const USUAL: Duration = Duration::from_secs(25);
+/// A sleeping computer keeps its connections and says nothing. The lists come from its memory, so it starts at once
+/// or not at all; how long the rest takes is up to the signal.
+const SILENT: Duration = Duration::from_secs(6);
 const MAX_BODY: u64 = 64 << 20;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -222,6 +225,9 @@ impl Link {
             let mut q = self
                 .agent
                 .get(format!("{at}{path}"))
+                .config()
+                .timeout_recv_response(Some(SILENT))
+                .build()
                 .header("Authorization", self.auth());
             if let Some(t) = &tag {
                 q = q.header("If-None-Match", t);
