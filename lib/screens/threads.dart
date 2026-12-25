@@ -708,7 +708,7 @@ class _ProjectsState extends State<_Projects> {
             inset: 20,
             leading: ProjectIcon(session: widget.session, path: p.path),
             title: p.name,
-            subtitle: p.path,
+            subtitle: shortPath(p.path),
             onTap: () => Navigator.pop(context, (p.path,)),
           ),
         Line(
@@ -768,7 +768,7 @@ class _ProjectIconState extends State<ProjectIcon> {
         future: _icon,
         builder: (_, i) => i.data == null
             ? folder
-            : ClipRRect(
+            : ClipRSuperellipse(
                 borderRadius: BorderRadius.circular(5),
                 child: Image.memory(i.data!, errorBuilder: (_, _, _) => folder),
               ),

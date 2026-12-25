@@ -196,7 +196,7 @@ class _TerminalScreenState extends State<TerminalScreen>
         title: _name,
         subtitle: _offline
             ? 'Not connected'
-            : widget.row.sshHost ?? widget.row.cwd,
+            : widget.row.sshHost ?? shortPath(widget.row.cwd),
         actions: [
           IconBtn(LucideIcons.scrollText, label: 'History', onTap: _history),
           IconBtn(

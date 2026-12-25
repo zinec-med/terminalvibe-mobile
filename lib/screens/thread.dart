@@ -441,9 +441,11 @@ class _ThreadScreenState extends State<ThreadScreen> {
         h?.ask == null &&
         !(last?.kind == EntryKind.steps && last!.steps.lastOrNull != null);
     final n = entries.length;
-    return ListView.builder(
+    final list = ListView.builder(
       controller: _scroll,
       reverse: true,
+      // A short chat begins at the top.
+      shrinkWrap: n < 12,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(18, top + 18, 18, 16),
       itemCount: n + 1,
@@ -508,6 +510,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
         );
       },
     );
+    return Align(alignment: Alignment.topCenter, child: list);
   }
 
   Widget _toEndButton(Tones t) {

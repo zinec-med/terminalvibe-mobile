@@ -89,7 +89,7 @@ class _TerminalsPageState extends State<TerminalsPage> {
         }
         final parts = <String, List<TerminalRow>>{};
         for (final r in l) {
-          (parts[r.workspaceId] ??= []).add(r);
+          (parts[r.workspace] ??= []).add(r);
         }
         return RefreshIndicator(
           edgeOffset: pad.top,
@@ -124,7 +124,7 @@ class _TerminalsPageState extends State<TerminalsPage> {
                             ? LucideIcons.server
                             : LucideIcons.squareTerminal,
                         title: r.label,
-                        subtitle: r.sshHost ?? _short(r.cwd),
+                        subtitle: r.sshHost ?? shortPath(r.cwd),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -156,12 +156,6 @@ class _TerminalsPageState extends State<TerminalsPage> {
       },
     );
   }
-}
-
-/// The end of a long path says the most.
-String _short(String path) {
-  final p = path.split('/').where((s) => s.isNotEmpty).toList();
-  return p.length <= 3 ? path : '…/${p.sublist(p.length - 2).join('/')}';
 }
 
 Future<void> openTerminal(BuildContext context, Session s, TerminalRow t) =>

@@ -253,6 +253,12 @@ String folderName(String path) => path
     .split(RegExp(r'[/\\]'))
     .lastWhere((p) => p.isNotEmpty, orElse: () => path);
 
+/// The end of a long path says the most.
+String shortPath(String path) {
+  final p = path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).toList();
+  return p.length <= 3 ? path : '…/${p.sublist(p.length - 2).join('/')}';
+}
+
 String ago(int ms) {
   if (ms <= 0) return '';
   final t = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -510,7 +516,7 @@ class Fade extends StatelessWidget {
           begin: up ? Alignment.topCenter : Alignment.bottomCenter,
           end: up ? Alignment.bottomCenter : Alignment.topCenter,
           colors: [back, back, back.withValues(alpha: 0)],
-          stops: const [0, 0.78, 1],
+          stops: const [0, 0.87, 1],
         ),
       ),
       child: child,

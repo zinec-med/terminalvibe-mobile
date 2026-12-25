@@ -122,8 +122,8 @@ class PairScreen extends StatelessWidget {
                                 for (final (icon, title, text) in const [
                                   (
                                     LucideIcons.monitor,
-                                    'Open TerminalVibe on your computer',
-                                    'Both on the same network',
+                                    'Open TerminalVibe',
+                                    'On your computer, in the same network',
                                   ),
                                   (
                                     LucideIcons.settings,
@@ -280,9 +280,9 @@ class _ScanScreenState extends State<ScanScreen> {
             child: Container(
               margin: const EdgeInsets.all(24),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: Colors.black.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(12),
+                shape: squircle(18),
               ),
               child: Text(
                 _hint,

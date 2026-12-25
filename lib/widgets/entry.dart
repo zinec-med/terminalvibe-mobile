@@ -68,11 +68,14 @@ class EntryView extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.only(top: gap),
             child: switch (e.kind) {
-              EntryKind.user => _User(
-                session: session,
-                thread: thread,
-                entry: e,
-                onReuse: onReuse,
+              EntryKind.user => SizedBox(
+                width: double.infinity,
+                child: _User(
+                  session: session,
+                  thread: thread,
+                  entry: e,
+                  onReuse: onReuse,
+                ),
               ),
               EntryKind.reply => _reply(context, t),
               EntryKind.steps => StepsView(

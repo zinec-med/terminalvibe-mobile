@@ -96,6 +96,10 @@ class Tones extends ThemeExtension<Tones> {
           ? (0xa0a9bb, 0x8994a8, 0x2a3240)
           : (0x4f596c, 0x6b7487, 0xdadee6);
     }
+    // On cards and bubbles, too, which lie a little nearer to the text.
+    for (var i = 0; i < 8 && _contrast(fg, bg) < 5.6; i++) {
+      fg = _mix(fg, dark ? 0xffffff : 0, 0.08);
+    }
     final edge = border ?? (dark ? 0x2a3240 : 0xd9dde6);
     int own(int? c, int or) => foreign ? or : c ?? or;
     Color c(int v) => Color(0xFF000000 | v);
@@ -182,6 +186,43 @@ ShapeBorder squircle(double r, {BorderSide side = BorderSide.none}) =>
       side: side,
     );
 
+/// A text field's frame, with the corners of everything else.
+class _FieldBorder extends OutlineInputBorder {
+  const _FieldBorder({super.borderSide})
+    : super(borderRadius: const BorderRadius.all(Radius.circular(18)));
+
+  RoundedSuperellipseBorder get _shape =>
+      RoundedSuperellipseBorder(borderRadius: borderRadius, side: borderSide);
+  @override
+  _FieldBorder copyWith({
+    BorderSide? borderSide,
+    BorderRadius? borderRadius,
+    double? gapPadding,
+  }) => _FieldBorder(borderSide: borderSide ?? this.borderSide);
+  @override
+  _FieldBorder scale(double t) => _FieldBorder(borderSide: borderSide.scale(t));
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is _FieldBorder
+      ? _FieldBorder(borderSide: BorderSide.lerp(a.borderSide, borderSide, t))
+      : super.lerpFrom(a, t);
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is _FieldBorder
+      ? _FieldBorder(borderSide: BorderSide.lerp(borderSide, b.borderSide, t))
+      : super.lerpTo(b, t);
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      _shape.getOuterPath(rect, textDirection: textDirection);
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) => _shape.paint(canvas, rect, textDirection: textDirection);
+}
+
 /// What floats above the page: a hairline, and a shadow that is felt more than seen.
 ShapeDecoration raised(Tones t, double r, {Color? color, double lift = 1}) =>
     ShapeDecoration(
@@ -260,10 +301,7 @@ ThemeData appTheme(Tones t) {
     fontSize: 15,
     fontWeight: FontWeight.w600,
   );
-  final field = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: BorderSide(color: t.border),
-  );
+  final field = _FieldBorder(borderSide: BorderSide(color: t.border));
   return base.copyWith(
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: t.accent,
@@ -299,6 +337,7 @@ ThemeData appTheme(Tones t) {
       filled: true,
       fillColor: Color.alphaBlend(t.text.withValues(alpha: 0.03), t.back),
       hintStyle: TextStyle(color: t.dim),
+      floatingLabelBehavior: FloatingLabelBehavior.never,
       border: field,
       enabledBorder: field,
       focusedBorder: field.copyWith(borderSide: BorderSide(color: t.accent)),

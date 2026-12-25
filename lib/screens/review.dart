@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../src/rust/api/types.dart';
 import '../theme.dart';
+import '../widgets/code.dart';
 import '../widgets/common.dart';
 import '../widgets/steps.dart';
 
@@ -76,7 +77,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
       extendBodyBehindAppBar: true,
       appBar: TopBar(
         title: widget.title,
-        subtitle: widget.files.length == 1
+        subtitle: widget.onRemark != null
+            ? 'Tap a line to remark on it'
+            : widget.files.length == 1
             ? 'One file'
             : '${widget.files.length} files',
         actions: [
@@ -111,7 +114,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       )
                     : SliverList.builder(
                         itemCount: _rows[i].length,
-                        itemBuilder: (_, n) => _row(t, i, n),
+                        itemBuilder: (_, n) => _part(t, i, n),
                       ),
             ],
             SliverPadding(padding: EdgeInsets.only(bottom: 100 + pad.bottom)),
@@ -133,18 +136,45 @@ class _ReviewScreenState extends State<ReviewScreen> {
     );
   }
 
+  static const _r = Radius.circular(20);
+
+  /// A row of a file's card. The last one closes it.
+  Widget _part(Tones t, int file, int n) {
+    final row = ColoredBox(color: t.side, child: _row(t, file, n));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: n < _rows[file].length - 1
+          ? row
+          : ClipRSuperellipse(
+              borderRadius: const BorderRadius.vertical(bottom: _r),
+              child: ColoredBox(
+                color: t.side,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: row,
+                ),
+              ),
+            ),
+    );
+  }
+
   Widget _head(Tones t, int i, FileChange f) {
-    final shut = _shut.contains(i);
+    final shut = _shut.contains(i), open = !shut && _rows[i].isNotEmpty;
     return Tap(
       scale: 0.99,
       onTap: () => setState(() => shut ? _shut.remove(i) : _shut.add(i)),
       onLongPress: () => copy(context, f.path),
       child: Container(
-        margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: ShapeDecoration(
           color: t.surface,
-          shape: squircle(18, side: BorderSide(color: t.line)),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: open
+                ? const BorderRadius.vertical(top: _r)
+                : const BorderRadius.all(_r),
+            side: BorderSide(color: t.line, width: 0.8),
+          ),
         ),
         child: Row(
           children: [
@@ -163,15 +193,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
     );
   }
 
+  static final _from = RegExp(r'^@@.*\+(\d+)');
+
   Widget _row(Tones t, int file, int n) {
     final r = _rows[file][n];
     if (r.kind == RowKind.hunk || r.kind == RowKind.note) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(14, 5, 14, 5),
-        color: t.accent.withValues(alpha: 0.07),
+        padding: EdgeInsets.fromLTRB(16, n == 0 ? 10 : 14, 14, 6),
         child: Text(
-          r.text,
+          switch (_from.firstMatch(r.text)) {
+            final m? => 'Line ${m[1]}',
+            _ => r.text,
+          },
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: mono.copyWith(fontSize: 11.5, color: t.dim),
@@ -214,10 +248,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     ),
                   ),
                   Expanded(
-                    child: Text(
-                      r.text,
-                      style: mono.copyWith(
-                        color: r.kind == RowKind.same ? t.muted : t.text,
+                    child: Opacity(
+                      opacity: r.kind == RowKind.same ? 0.75 : 1,
+                      child: Text.rich(
+                        colored(
+                          t,
+                          r.text,
+                          languageOf(widget.files[file].path),
+                          mono.copyWith(color: t.text),
+                        ),
                       ),
                     ),
                   ),
