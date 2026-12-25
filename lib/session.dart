@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'reach.dart';
 import 'src/rust/api/desktop.dart';
 import 'src/rust/api/types.dart';
 import 'store.dart';
@@ -10,9 +11,12 @@ import 'store.dart';
 class Session extends ChangeNotifier {
   Session(this.desktop, this.paired) {
     status = desktop.status();
+    if (online) _look();
     _subs = [
       desktop.watchStatus().listen((s) {
+        final back = s.state == LinkState.online && !online;
         status = s;
+        if (back) _look();
         notifyListeners();
       }),
       desktop.watchThreads().listen((t) {
@@ -43,6 +47,23 @@ class Session extends ChangeNotifier {
 
   late LinkStatus status;
   Threads? threads;
+
+  /// None: an older desktop, or it wasn't asked yet.
+  Reach? reach;
+
+  /// Asked whenever it comes back: it may have been updated since.
+  Future<void> _look() async {
+    try {
+      final r = await Reach.of(desktop);
+      if (_over) return;
+      reach = r;
+      notifyListeners();
+    } on LinkError {
+      // It is gone again. The next time, then.
+    }
+  }
+
+  bool _over = false;
 
   /// Has the thread's name in this moment, when the list has it.
   ThreadRow? row(String id) =>
@@ -76,6 +97,7 @@ class Session extends ChangeNotifier {
 
   @override
   void dispose() {
+    _over = true;
     for (final s in _subs) {
       s.cancel();
     }

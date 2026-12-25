@@ -128,6 +128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Ask dco_decode_box_autoadd_ask(dynamic raw);
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
   CommandInfo dco_decode_box_autoadd_command_info(dynamic raw);
 
   @protected
@@ -236,6 +239,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Model> dco_decode_list_model(dynamic raw);
 
   @protected
+  List<Patch> dco_decode_list_patch(dynamic raw);
+
+  @protected
   List<Photo> dco_decode_list_photo(dynamic raw);
 
   @protected
@@ -243,6 +249,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -278,6 +287,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Workspace> dco_decode_list_workspace(dynamic raw);
 
   @protected
+  Look dco_decode_look(dynamic raw);
+
+  @protected
   Model dco_decode_model(dynamic raw);
 
   @protected
@@ -285,6 +297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Ask? dco_decode_opt_box_autoadd_ask(dynamic raw);
+
+  @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
   CommandInfo? dco_decode_opt_box_autoadd_command_info(dynamic raw);
@@ -309,6 +324,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Parent dco_decode_parent(dynamic raw);
+
+  @protected
+  Patch dco_decode_patch(dynamic raw);
 
   @protected
   Photo dco_decode_photo(dynamic raw);
@@ -494,6 +512,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Ask sse_decode_box_autoadd_ask(SseDeserializer deserializer);
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
   CommandInfo sse_decode_box_autoadd_command_info(SseDeserializer deserializer);
 
   @protected
@@ -602,6 +623,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Model> sse_decode_list_model(SseDeserializer deserializer);
 
   @protected
+  List<Patch> sse_decode_list_patch(SseDeserializer deserializer);
+
+  @protected
   List<Photo> sse_decode_list_photo(SseDeserializer deserializer);
 
   @protected
@@ -609,6 +633,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -644,6 +671,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Workspace> sse_decode_list_workspace(SseDeserializer deserializer);
 
   @protected
+  Look sse_decode_look(SseDeserializer deserializer);
+
+  @protected
   Model sse_decode_model(SseDeserializer deserializer);
 
   @protected
@@ -651,6 +681,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Ask? sse_decode_opt_box_autoadd_ask(SseDeserializer deserializer);
+
+  @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
   CommandInfo? sse_decode_opt_box_autoadd_command_info(
@@ -681,6 +714,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Parent sse_decode_parent(SseDeserializer deserializer);
+
+  @protected
+  Patch sse_decode_patch(SseDeserializer deserializer);
 
   @protected
   Photo sse_decode_photo(SseDeserializer deserializer);
@@ -881,6 +917,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_ask(Ask self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_command_info(
     CommandInfo self,
     SseSerializer serializer,
@@ -1010,6 +1049,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_model(List<Model> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_patch(List<Patch> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_photo(List<Photo> self, SseSerializer serializer);
 
   @protected
@@ -1023,6 +1065,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Uint32List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -1070,6 +1115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_look(Look self, SseSerializer serializer);
+
+  @protected
   void sse_encode_model(Model self, SseSerializer serializer);
 
   @protected
@@ -1077,6 +1125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_ask(Ask? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_command_info(
@@ -1122,6 +1173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_parent(Parent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_patch(Patch self, SseSerializer serializer);
 
   @protected
   void sse_encode_photo(Photo self, SseSerializer serializer);

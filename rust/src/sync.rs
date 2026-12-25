@@ -182,6 +182,13 @@ impl Live {
     pub fn get(&self, path: &str) -> Res<Value> {
         self.heard(self.link.get(path))
     }
+    /// What may take the desktop long: Git's network, an update, a search through all chats.
+    pub fn post_in(&self, path: &str, body: &Value, time: Duration) -> Res<Value> {
+        self.heard(self.link.post_in(path, body, time))
+    }
+    pub fn bytes_in(&self, path: &str, time: Duration) -> Res<Vec<u8>> {
+        self.heard(self.link.bytes_in(path, time))
+    }
 
     // ── The lists ──
     fn lists(&self) {

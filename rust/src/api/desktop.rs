@@ -5,10 +5,18 @@ use crate::json::*;
 use crate::link::{esc, Fail, Link};
 use crate::sync::{path, Live};
 use crate::term::{self, Term};
-use crate::{cache, chat};
+use crate::{cache, chat, glass};
 use flutter_rust_bridge::frb;
 use serde_json::{json, Value};
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+fn read(args: &str) -> Result<Value, LinkError> {
+    serde_json::from_str(args).map_err(|e| LinkError {
+        kind: FailKind::Refused,
+        message: e.to_string(),
+    })
+}
 
 #[frb(opaque)]
 pub struct Desktop {
@@ -187,8 +195,10 @@ impl Desktop {
         model: Option<String>,
         effort: Option<String>,
         access: Option<String>,
+        fast: Option<bool>,
+        ultra: Option<bool>,
     ) -> Result<(), LinkError> {
-        let o: serde_json::Map<String, Value> = [
+        let mut o: serde_json::Map<String, Value> = [
             ("harness", harness),
             ("model", model),
             ("effort", effort),
@@ -197,6 +207,11 @@ impl Desktop {
         .into_iter()
         .filter_map(|(k, v)| Some((k.to_owned(), v?.into())))
         .collect();
+        for (k, v) in [("fast", fast), ("ultra", ultra)] {
+            if let Some(v) = v {
+                o.insert(k.into(), v.into());
+            }
+        }
         Ok(self.post(&thread, "opts", o.into()).map(drop)?)
     }
     pub fn settle(&self, thread: String, on: bool) -> Result<(), LinkError> {
@@ -413,6 +428,74 @@ impl Desktop {
                 .live
                 .post("/api/workspaces", &json!({ "label": name }))?,
         ))
+    }
+
+    // ── The desktop itself ──
+    /// What this desktop lets a phone do besides chats and terminals, as JSON. None: it is older than that.
+    pub fn can(&self) -> Result<Option<String>, LinkError> {
+        match self.live.get("/api/can") {
+            Ok(v) => Ok(v["window"].is_object().then(|| v.to_string())),
+            Err(Fail::Said(404, _)) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+    /// One of the window's own things: `args` and the answer are JSON.
+    pub fn ask(&self, what: String, args: String) -> Result<String, LinkError> {
+        Ok(self
+            .live
+            .post_in(
+                &format!("/api/window/{}", esc(&what)),
+                &json!({ "args": read(&args)? }),
+                Duration::from_secs(30),
+            )?
+            .to_string())
+    }
+    /// One of its backend's: Git, files, tasks, usage…
+    pub fn run(&self, what: String, args: String) -> Result<String, LinkError> {
+        Ok(self
+            .live
+            .post_in(
+                "/api/do",
+                &json!({ "what": what, "args": read(&args)? }),
+                Duration::from_secs(600),
+            )?
+            .to_string())
+    }
+    /// What changed in the window since the picture `since`. Waits until something does.
+    pub fn look(&self, viewer: String, since: i64, width: u32) -> Result<Look, LinkError> {
+        let b = self.live.bytes_in(
+            &format!(
+                "/api/screen?viewer={}&since={since}&width={width}",
+                esc(&viewer)
+            ),
+            Duration::from_secs(20),
+        )?;
+        glass::unpacked(&b).ok_or_else(|| LinkError {
+            kind: FailKind::Refused,
+            message: "The desktop’s picture can’t be read".into(),
+        })
+    }
+    /// A file of the desktop, as it is.
+    pub fn download(&self, path: String) -> Result<Vec<u8>, LinkError> {
+        Ok(self.live.bytes_in(
+            &format!("/api/file?path={}", esc(&path)),
+            Duration::from_secs(600),
+        )?)
+    }
+    /// Puts a file of the phone onto the desktop, among its temporary ones. Its path there.
+    pub fn upload(&self, name: String, bytes: Vec<u8>) -> Result<String, LinkError> {
+        let v = self.live.post_in(
+            "/api/do",
+            &json!({ "what": "file:save-temp", "args": [name, b64(&bytes)] }),
+            Duration::from_secs(300),
+        )?;
+        v.as_str()
+            .filter(|p| !p.is_empty())
+            .map(Into::into)
+            .ok_or_else(|| LinkError {
+                kind: FailKind::Refused,
+                message: "The desktop couldn’t keep the file".into(),
+            })
     }
 
     // ── Terminals ──

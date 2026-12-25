@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `act`, `answer`, `id`, `post`, `queue`, `terminal`, `with`, `workspace`
+// These functions are ignored because they are not marked as `pub`: `act`, `answer`, `id`, `post`, `queue`, `read`, `terminal`, `with`, `workspace`
 
 /// Forget what was kept of a desktop that is no longer paired.
 Future<void> forgetDesktop({required String cacheDir, required String id}) =>
@@ -36,8 +36,14 @@ abstract class Desktop implements RustOpaqueInterface {
 
   Future<bool> answerText({required String thread, required String text});
 
+  /// One of the window's own things: `args` and the answer are JSON.
+  Future<String> ask({required String what, required String args});
+
   /// A side chat's outcome goes to its main thread.
   Future<void> bringBack({required String thread});
+
+  /// What this desktop lets a phone do besides chats and terminals, as JSON. None: it is older than that.
+  Future<String?> can();
 
   void close();
 
@@ -77,6 +83,9 @@ abstract class Desktop implements RustOpaqueInterface {
 
   Future<void> delete({required String thread});
 
+  /// A file of the desktop, as it is.
+  Future<Uint8List> download({required String path});
+
   /// A file a message names, `path` or `path:line`, from the thread's folder.
   Future<FileView> file({required String thread, required String name});
 
@@ -93,6 +102,13 @@ abstract class Desktop implements RustOpaqueInterface {
   Future<Uint8List?> image({required String thread, required String name});
 
   Future<void> lockTerminal({required String id, required bool on_});
+
+  /// What changed in the window since the picture `since`. Waits until something does.
+  Future<Look> look({
+    required String viewer,
+    required PlatformInt64 since,
+    required int width,
+  });
 
   Future<String> openSubagent({required String thread, required SubRef sub});
 
@@ -125,6 +141,9 @@ abstract class Desktop implements RustOpaqueInterface {
   /// The agent finds a title.
   Future<void> retitle({required String thread});
 
+  /// One of its backend's: Git, files, tasks, usage…
+  Future<String> run({required String what, required String args});
+
   /// The side chat's id, if the message opened one (`/side …`).
   Future<String?> send({
     required String thread,
@@ -143,6 +162,8 @@ abstract class Desktop implements RustOpaqueInterface {
     String? model,
     String? effort,
     String? access,
+    bool? fast,
+    bool? ultra,
   });
 
   Future<void> settle({required String thread, required bool on_});
@@ -169,6 +190,9 @@ abstract class Desktop implements RustOpaqueInterface {
   void unwatchTerminals();
 
   void unwatchThread({required String id});
+
+  /// Puts a file of the phone onto the desktop, among its temporary ones. Its path there.
+  Future<String> upload({required String name, required List<int> bytes});
 
   Stream<Attention> watchAttention();
 

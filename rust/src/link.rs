@@ -14,7 +14,8 @@ const USUAL: Duration = Duration::from_secs(25);
 /// A sleeping computer keeps its connections and says nothing. The lists come from its memory, so it starts at once
 /// or not at all; how long the rest takes is up to the signal.
 const SILENT: Duration = Duration::from_secs(6);
-const MAX_BODY: u64 = 64 << 20;
+/// The desktop sends files of up to 100 MB.
+const MAX_BODY: u64 = 101 << 20;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Fail {
@@ -195,22 +196,31 @@ impl Link {
         parsed(&answer(r)?.0.unwrap_or_default())
     }
     pub fn bytes(&self, path: &str) -> Res<Vec<u8>> {
+        self.bytes_in(path, USUAL)
+    }
+    pub fn bytes_in(&self, path: &str, time: Duration) -> Res<Vec<u8>> {
         let r = self.go(true, |at| {
             self.agent
                 .get(format!("{at}{path}"))
+                .config()
+                .timeout_global(Some(time))
+                .build()
                 .header("Authorization", self.auth())
                 .call()
         })?;
         Ok(answer(r)?.0.unwrap_or_default())
     }
     pub fn post(&self, path: &str, body: &Value) -> Res<Value> {
+        self.post_in(path, body, USUAL)
+    }
+    pub fn post_in(&self, path: &str, body: &Value, time: Duration) -> Res<Value> {
         let body = body.to_string();
         let r = self.go(false, |at| {
             self.agent
                 .post(format!("{at}{path}"))
                 .config()
                 // Photos take their time over a weak signal.
-                .timeout_global(Some(USUAL + Duration::from_secs(body.len() as u64 >> 17)))
+                .timeout_global(Some(time + Duration::from_secs(body.len() as u64 >> 17)))
                 .build()
                 .header("Authorization", self.auth())
                 .header("Content-Type", "application/json")

@@ -6,6 +6,7 @@
 //! - [`sync`]: what is polled, and only told when it changed
 //! - [`chat`]: a thread's history as entries of a chat
 //! - [`term`]: a terminal's live stream and its keys
+//! - [`glass`]: the desktop's window, as pictures of what changed
 //! - [`api`]: what Dart sees
 pub mod api;
 pub mod cache;
@@ -13,6 +14,7 @@ pub mod chat;
 pub mod diff;
 #[allow(clippy::all)]
 mod frb_generated;
+pub mod glass;
 pub mod json;
 pub mod link;
 pub mod pair;

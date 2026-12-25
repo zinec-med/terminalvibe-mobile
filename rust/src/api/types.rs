@@ -407,6 +407,31 @@ pub struct AgentInfo {
     pub access: Vec<Choice>,
 }
 
+// ── The window ──
+/// A part of the window's picture that is new: a PNG or a JPEG, and where it goes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Patch {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub bytes: Vec<u8>,
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct Look {
+    /// Which picture this is: the next question names it.
+    pub n: i64,
+    pub w: i32,
+    pub h: i32,
+    /// How many of the window's pixels make one of these, each way.
+    pub by: i32,
+    /// Nothing of what was there before stays.
+    pub whole: bool,
+    /// What it is a picture of, as JSON.
+    pub about: String,
+    pub parts: Vec<Patch>,
+}
+
 // ── Terminals ──
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TermKind {
