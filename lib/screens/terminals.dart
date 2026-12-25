@@ -89,7 +89,7 @@ class _TerminalsPageState extends State<TerminalsPage> {
         }
         final parts = <String, List<TerminalRow>>{};
         for (final r in l) {
-          (parts[r.workspace] ??= []).add(r);
+          (parts[r.workspaceId] ??= []).add(r);
         }
         return RefreshIndicator(
           edgeOffset: pad.top,
