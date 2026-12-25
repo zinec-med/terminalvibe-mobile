@@ -139,6 +139,40 @@ class _HubPageState extends State<HubPage> {
     unawaited(_look());
   }
 
+  /// Nothing here without a word: a desktop that can't do it yet is told of.
+  Widget _older(EdgeInsets pad) => ListView(
+    padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom + 120),
+    children: [
+      LinkBar(session: s),
+      if (s.online && s.asked)
+        Blank(
+          title: '${s.name} needs a newer TerminalVibe',
+          text:
+              'This phone can control the whole desktop: its window live, the browser, files, Git, tasks and all settings.\n\n'
+              'The version running there can’t be controlled yet. Install a newer one on that computer and start it. Until then threads and terminals work as before.',
+          action: OutlinedButton(
+            onPressed: () => attempt(context, () async {
+              await s.lookAgain();
+              if (mounted && s.reach == null) {
+                say(context, 'Still the older version');
+              }
+            }),
+            child: const Text('Look again'),
+          ),
+        )
+      else if (s.online)
+        const Padding(
+          padding: EdgeInsets.only(top: 80),
+          child: Center(child: Pulse(size: 26)),
+        )
+      else
+        const Blank(
+          title: 'Not connected',
+          text: 'The desktop appears here as soon as it can be reached.',
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = context.tones, pad = MediaQuery.paddingOf(context);
@@ -157,7 +191,7 @@ class _HubPageState extends State<HubPage> {
     return ListenableBuilder(
       listenable: s,
       builder: (context, _) {
-        if (s.reach == null) return const SizedBox();
+        if (s.reach == null) return _older(pad);
         return ListView(
           padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom + 120),
           children: [

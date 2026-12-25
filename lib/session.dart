@@ -48,13 +48,21 @@ class Session extends ChangeNotifier {
   late LinkStatus status;
   Threads? threads;
 
-  /// None: an older desktop, or it wasn't asked yet.
+  /// None: an older desktop, or it wasn't asked yet ([asked]).
   Reach? reach;
+  bool asked = false;
+
+  /// Asks once more, after something was done there.
+  Future<void> lookAgain() async {
+    if (online) await _look();
+  }
 
   /// Asked whenever it comes back: it may have been updated since.
   Future<void> _look() async {
     try {
       final r = await Reach.of(desktop);
+      if (_over) return;
+      asked = true;
       // What was copied before is none of the phone's.
       final v = r == null ? null : await r.ask('state') as Json;
       if (_over) return;
@@ -69,7 +77,10 @@ class Session extends ChangeNotifier {
       _timer = Timer.periodic(const Duration(seconds: 8), (_) => _heed());
       await _heed();
     } on LinkError {
-      // It is gone again. The next time, then.
+      // It is gone again: then the next time. Or it was busy.
+      if (_over || !online) return;
+      _timer?.cancel();
+      _timer = Timer(const Duration(seconds: 5), _look);
     }
   }
 

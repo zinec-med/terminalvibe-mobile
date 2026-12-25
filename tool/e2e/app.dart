@@ -153,6 +153,22 @@ Future<void> _do(LiveWidgetController at, Store store, HttpRequest r) async {
     case '/drag':
       final d = q['by']!.split(',').map(double.parse).toList();
       await at.dragFrom(point(), Offset(d[0], d[1]));
+    // Two fingers: `by` moves both, `times` takes them apart.
+    case '/two':
+      final d = (q['by'] ?? '0,0').split(',').map(double.parse).toList();
+      final times = double.parse(q['times'] ?? '1'), m = point();
+      const half = Offset(50, 0);
+      final a = await at.startGesture(m - half, pointer: 71);
+      final b = await at.startGesture(m + half, pointer: 72);
+      for (var i = 1; i <= 20; i++) {
+        final to = m + Offset(d[0], d[1]) * (i / 20);
+        final out = half * (1 + (times - 1) * i / 20);
+        await a.moveTo(to - out);
+        await b.moveTo(to + out);
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+      }
+      await a.up();
+      await b.up();
     case '/set':
       if (q['theme'] case final t?) store.setTheme(t.isEmpty ? null : t);
       if (q['dark'] case final d?) store.setDark(d.isEmpty ? null : d == '1');

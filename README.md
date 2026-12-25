@@ -55,7 +55,7 @@ Everything the desktop can do can be done from here, and all of it happens there
 | Skills, profiles, secrets agents ask for | **Skills**, **Profiles**, and a notice when a secret is wanted |
 | Browsing history, all settings, themes, fonts, backgrounds | **History**, **Settings** |
 
-This needs a desktop that offers it. An older one is still linked for threads and terminals; the Desktop page then isn't there.
+This needs a desktop that offers it. An older one is still linked for threads and terminals; the Desktop page then says so.
 
 ## Good to know
 

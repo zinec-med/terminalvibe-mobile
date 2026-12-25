@@ -301,6 +301,9 @@ class _PaneState extends State<Pane> {
 
   /// What two fingers turned out to do.
   _Two _two = _Two.unknown;
+
+  /// One of them has gone, the other not yet.
+  bool _rest = false;
   Offset _gone = Offset.zero;
 
   /// Slowly it goes slower than the finger, for what is small; fast it crosses the window at once.
@@ -364,13 +367,17 @@ class _PaneState extends State<Pane> {
             ..onStart = (d) {
               _last = d.localFocalPoint;
               _scale = 1;
-              _two = _Two.unknown;
+              if (d.pointerCount > 1 || !_rest) _two = _Two.unknown;
               _gone = Offset.zero;
             }
             ..onUpdate = (d) {
               final by = d.localFocalPoint - _last;
               _last = d.localFocalPoint;
-              if (d.pointerCount == 1) return _slide(by, whole);
+              // One of two has gone: what is left isn't meant for the pointer.
+              if (d.pointerCount == 1) {
+                if (_two == _Two.unknown) _slide(by, whole);
+                return;
+              }
               _gone += by;
               if (_two == _Two.unknown) {
                 if ((d.scale - 1).abs() > 0.07) {
@@ -391,6 +398,13 @@ class _PaneState extends State<Pane> {
                   'dy': by.dy / _l.zoom,
                 });
               }
+            }
+            ..onEnd = (d) {
+              final v = d.velocity.pixelsPerSecond;
+              if (_two == _Two.scroll && v.distance > 300) {
+                _fling(_l.toBox(_spot!), v);
+              }
+              _rest = d.pointerCount > 0 && _two != _Two.unknown;
             },
         ),
   };
@@ -444,34 +458,37 @@ class _PaneState extends State<Pane> {
         }
         final whole = widget.only?.call() ?? Offset.zero & _f.window;
         _l.fit(whole, size);
-        final view = ClipRect(
-          child: CustomPaint(
-            size: size,
-            painter: _Window(image, _f.by, _l.seen, whole),
-            child: _mark == null
-                ? const SizedBox.expand()
-                : Stack(
-                    children: [
-                      Positioned(
-                        left: _mark!.dx - 17,
-                        top: _mark!.dy - 17,
-                        child: IgnorePointer(
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: t.accent.withValues(alpha: 0.25),
-                              border: Border.all(
-                                color: t.accent.withValues(alpha: 0.7),
-                                width: 1.5,
+        final view = Listener(
+          onPointerDown: (_) => _roll++,
+          child: ClipRect(
+            child: CustomPaint(
+              size: size,
+              painter: _Window(image, _f.by, _l.seen, whole),
+              child: _mark == null
+                  ? const SizedBox.expand()
+                  : Stack(
+                      children: [
+                        Positioned(
+                          left: _mark!.dx - 17,
+                          top: _mark!.dy - 17,
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: t.accent.withValues(alpha: 0.25),
+                                border: Border.all(
+                                  color: t.accent.withValues(alpha: 0.7),
+                                  width: 1.5,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
         );
         if (!widget.touch) return view;
@@ -600,7 +617,7 @@ class _PaneState extends State<Pane> {
                     ..onEnd = (d) {
                       if (!_wheel) return;
                       final v = d.velocity.pixelsPerSecond;
-                      if (v.distance > 300) _fling(v);
+                      if (v.distance > 300) _fling(_last, v);
                     },
                 ),
           },
@@ -611,15 +628,17 @@ class _PaneState extends State<Pane> {
   );
   bool _held = false;
 
-  /// It rolls on a little after the finger has gone.
-  Future<void> _fling(Offset v) async {
-    final at = _last;
-    for (var k = 0.9; k > 0.06 && mounted; k *= 0.82) {
+  /// It rolls on after the finger has gone, until it is touched again.
+  Future<void> _fling(Offset at, Offset v) async {
+    final mine = ++_roll;
+    for (var k = 1.0; k > 0.02 && mounted && mine == _roll; k *= 0.95) {
       final by = v * 0.016 * k / _l.zoom;
       _f.hand(_at('wheel', at, {'dx': by.dx, 'dy': by.dy}));
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
   }
+
+  int _roll = 0;
 }
 
 enum _Two { unknown, scroll, zoom }

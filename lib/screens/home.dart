@@ -102,8 +102,7 @@ class _ListsState extends State<_Lists> {
               listenable: s,
               builder: (context, _) => _Dock(
                 at: _at,
-                // An older desktop can only be talked to in chats and terminals.
-                far: s.reach != null || _at == 2,
+                adds: _at != 2 || s.reach != null,
                 secrets: s.secrets,
                 asks: s.threads?.rows.where((r) => r.asks).length ?? 0,
                 onChange: (i) {
@@ -127,14 +126,16 @@ class _ListsState extends State<_Lists> {
 class _Dock extends StatelessWidget {
   const _Dock({
     required this.at,
-    required this.far,
+    required this.adds,
     required this.asks,
     required this.secrets,
     required this.onChange,
     required this.onNew,
   });
   final int at, asks, secrets;
-  final bool far;
+
+  /// Whether there is something new to make here.
+  final bool adds;
   final ValueChanged<int> onChange;
   final VoidCallback onNew;
   @override
@@ -159,7 +160,7 @@ class _Dock extends StatelessWidget {
                     for (final (i, (icon, label)) in [
                       (LucideIcons.messagesSquare, 'Threads'),
                       (LucideIcons.squareTerminal, 'Terminals'),
-                      if (far) (LucideIcons.monitor, 'Desktop'),
+                      (LucideIcons.monitor, 'Desktop'),
                     ].indexed)
                       Tap(
                         label: label,
@@ -197,7 +198,7 @@ class _Dock extends StatelessWidget {
                               AnimatedSize(
                                 duration: const Duration(milliseconds: 200),
                                 curve: Curves.easeOut,
-                                child: far && i != at
+                                child: i != at
                                     ? const SizedBox()
                                     : Padding(
                                         padding: const EdgeInsets.only(left: 9),
@@ -222,22 +223,28 @@ class _Dock extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        Tap(
-          label: const ['New thread', 'New terminal', 'New on the desktop'][at],
-          scale: 0.92,
-          onTap: onNew,
-          child: Container(
-            width: 56,
-            height: 56,
-            decoration: raised(t, 22, color: t.accent, lift: 1.2),
-            child: Icon(
-              at == 0 ? LucideIcons.squarePen : LucideIcons.plus,
-              size: at == 0 ? 21 : 24,
-              color: t.onAccent,
+        if (adds) ...[
+          const SizedBox(width: 12),
+          Tap(
+            label: const [
+              'New thread',
+              'New terminal',
+              'New on the desktop',
+            ][at],
+            scale: 0.92,
+            onTap: onNew,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: raised(t, 22, color: t.accent, lift: 1.2),
+              child: Icon(
+                at == 0 ? LucideIcons.squarePen : LucideIcons.plus,
+                size: at == 0 ? 21 : 24,
+                color: t.onAccent,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
