@@ -45,3 +45,12 @@ List<String> words(Object? v) => [
     for (final e in v)
       if (e is String) e,
 ];
+
+/// Every workspace of the desktop's tree, those in folders too.
+Iterable<Json> spacesIn(Json tree) sync* {
+  for (final e in [...rows(tree['pinned']), ...rows(tree['list'])]) {
+    if (e['groups'] is List) yield e;
+    if (e['workspace'] case final Json w) yield w;
+    yield* rows(e['workspaces']);
+  }
+}

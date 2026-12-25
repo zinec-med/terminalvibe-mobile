@@ -546,3 +546,47 @@ fn the_picture() {
     }
     d.stop();
 }
+
+/// What a turn did to the files is taken back, and only once.
+#[test]
+fn a_turn_undone() {
+    let Some(d) = desktop() else { return };
+    if !newer(&d) {
+        return d.stop();
+    }
+    let dir = format!("{}-undo", folder());
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let git = std::process::Command::new("git")
+        .args(["-C", &dir, "init", "-q"])
+        .status();
+    assert!(git.unwrap().success());
+    std::fs::write(format!("{dir}/kept.txt"), "as it was\n").unwrap();
+    let id = d.post("/api/threads", &json!({ "cwd": dir })).unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let c = Chat::of(&d, id.clone());
+    assert_eq!(window(&d, "undo", json!([id])), Value::Null);
+    c.say("really change it");
+    let file = format!("{dir}/greeting.txt");
+    let u = until("something to undo", || {
+        let idle = c.now.lock().unwrap().0.as_ref().is_some_and(|h| !h.working);
+        let u = window(&d, "undo", json!([id]));
+        (idle && u.is_object() && std::path::Path::new(&file).exists()).then_some(u)
+    });
+    let to = match &u["to"] {
+        Value::Null => backend(&d, "git:snapshot", json!([dir])),
+        v => v.clone(),
+    };
+    let l = backend(&d, "git:turn-diff", json!([dir, u["from"], to]));
+    assert_eq!(l.as_array().unwrap().len(), 1);
+    let files = json!([l[0]["path"]]);
+    let r = backend(&d, "git:undo-turn", json!([dir, u["from"], to, files]));
+    assert_eq!(r["ok"], true, "{r}");
+    assert!(!std::path::Path::new(&file).exists());
+    assert!(std::path::Path::new(&format!("{dir}/kept.txt")).exists());
+    window(&d, "undo", json!([id, to]));
+    assert_eq!(window(&d, "undo", json!([id])), Value::Null);
+    d.stop();
+}

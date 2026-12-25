@@ -488,19 +488,8 @@ String? up(String path) {
 /// The folder of the workspace that is open on the desktop.
 Future<String> folderOf(Session s) async {
   final v = await s.far.ask('tree') as Json;
-  String? at;
-  void look(Object? w) {
-    if (w is Json && w['id'] == v['active']) at = '${w['cwd'] ?? ''}';
-  }
-
-  for (final e in [...rows(v['pinned']), ...rows(v['list'])]) {
-    look(e);
-    look(e['workspace']);
-    for (final w in rows(e['workspaces'])) {
-      look(w);
-    }
-  }
-  return at ?? '';
+  final w = spacesIn(v).where((w) => w['id'] == v['active']).firstOrNull;
+  return '${w?['cwd'] ?? ''}';
 }
 
 /// Any file of the desktop's.

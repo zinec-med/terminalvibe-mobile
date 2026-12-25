@@ -185,13 +185,32 @@ class SnippetsScreen extends StatelessWidget {
   );
 
   Future<void> _put(BuildContext context, Json v, bool run) async {
-    final ok = await attempt(
-      context,
-      () => session.far.ask('snippet', ['', v['cmd'], run]),
-    );
-    if (ok != null && context.mounted) {
-      say(context, run ? 'It runs on the desktop' : 'Typed on the desktop');
-    }
+    Future<void> put([String to = '', String name = 'the open terminal']) =>
+        attempt(context, () async {
+          await session.far.ask('snippet', [to, v['cmd'], run]);
+          if (!context.mounted) return;
+          say(context, run ? 'It runs in $name' : 'Typed into $name');
+        });
+    final l = await attempt(context, () async {
+      final tree = await session.far.ask('tree') as Json, l = <Act>[];
+      var open = false;
+      for (final w in spacesIn(tree)) {
+        for (final g in rows(w['groups'])) {
+          for (final x in rows(g['tabs']).where((x) => x['kind'] == 'term')) {
+            open |= w['id'] == tree['active'] && w['active'] == x['id'];
+            l.add((
+              LucideIcons.squareTerminal,
+              '${w['label']}, ${x['label']}',
+              () => put('${x['id']}', '${x['label']}'),
+            ));
+          }
+        }
+      }
+      return open ? const <Act>[] : l;
+    });
+    if (l == null || !context.mounted) return;
+    // A chat or a page is in front there: which terminal is meant?
+    return l.isEmpty ? put() : showActions(context, 'In which terminal?', l);
   }
 }
 

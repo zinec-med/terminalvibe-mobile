@@ -151,6 +151,7 @@ class _TasksScreenState extends State<TasksScreen> {
                             ),
                             title: '${x['name']}',
                             subtitle: '${x['command']}',
+                            code: true,
                             trailing: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [

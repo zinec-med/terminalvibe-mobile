@@ -740,7 +740,7 @@ class Line extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
-                        maxLines: code ? 2 : 6,
+                        maxLines: code ? 2 : 4,
                         overflow: TextOverflow.ellipsis,
                         style: (code ? mono : const TextStyle()).copyWith(
                           fontSize: 13,

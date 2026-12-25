@@ -3,10 +3,11 @@
 Your [TerminalVibe](https://github.com/zinec-med/terminalvibe-rs) desktop in your pocket, on Android and iOS: follow what the agents do, answer their questions, review their changes, start new work and use your terminals. The app is Flutter; what talks to the desktop is Rust.
 
 <p>
-<img src="docs/threads.png" width="24%" alt="The list: questions that can be answered right there, live work, recent threads">
-<img src="docs/chat.png" width="24%" alt="A thread">
-<img src="docs/review.png" width="24%" alt="Reviewing changes, with a remark on a line">
-<img src="docs/light.png" width="24%" alt="By day">
+<img src="docs/desktop.png" width="19%" alt="The desktop: its window live, and everything in it by name">
+<img src="docs/threads.png" width="19%" alt="The list: questions that can be answered right there, live work, recent threads">
+<img src="docs/chat.png" width="19%" alt="A thread">
+<img src="docs/review.png" width="19%" alt="Reviewing changes, with a remark on a line">
+<img src="docs/light.png" width="19%" alt="By day">
 </p>
 
 ## Pair it
@@ -32,7 +33,34 @@ Both have to be in the same network, or in the same VPN such as Tailscale. There
 | **Look** | The desktop's theme or one of nine, dark and light. On tablets the list and the thread stand side by side |
 | **Without a connection** | What was read before stays readable |
 
+## The whole desktop
+
+Everything the desktop can do can be done from here, and all of it happens there: the phone shows and asks, and works on nothing itself. The common things have pages made for a phone; for whatever is left there is the window itself, live.
+
+| On the desktop | On the phone |
+| --- | --- |
+| The window | **Desktop, the picture on top**: live, by touch or with a pointer (slide, tap, hold, two fingers), keyboard with Ctrl, Alt, arrows and F-keys, the clipboard both ways, files chosen from either side. One pane or all of it |
+| Workspaces, folders, tabs, splits, groups, floating and locked tabs | **Workspaces**: open, new, rename, colour, icon, move, pin, close; a tab's own menu when held |
+| Command palette, shortcuts | **Search** runs any command; **Settings, Shortcuts** runs and rebinds them |
+| Terminals, SSH hosts, snippets, scrollback search | **Terminals**, **SSH hosts**, **Snippets** |
+| Chats: queue, steer, schedule, side chats, forks, subagents, undo a turn, resume when the plan is back | The thread, and its menu |
+| Models, effort, access, favourites | The model's name under the message |
+| Changed files, comments on lines | **Review** |
+| Files beside a chat | **Files**: open, create, rename, trash, show there |
+| Browser tabs, asking the browser, picking an element, DevTools, engine | **Browser**; DevTools and picking in the live picture |
+| Branches, worktrees, status; pull requests and issues | **Git**, **Pull requests** |
+| Task manager and servers | **Tasks** |
+| Usage and limits | **Usage** |
+| Agents: installing, signing in, own ones, the registry | **Agents** |
+| Skills, profiles, secrets agents ask for | **Skills**, **Profiles**, and a notice when a secret is wanted |
+| Browsing history, all settings, themes, fonts, backgrounds | **History**, **Settings** |
+
+This needs a desktop that offers it. An older one is still linked for threads and terminals; the Desktop page then isn't there.
+
 ## Good to know
+
+- **Whoever has the key has the desktop**, as if sitting at it. Shut out a lost phone there: Settings, Phone app, *New key*.
+- Sound stays with the desktop: what a page plays is heard there.
 
 - **The link is plain HTTP**, because the desktop serves it that way. The key keeps others out, but does not encrypt. Use it in networks you trust, or through a VPN.
 - **Notifications come from the phone, not from a server.** On Android *Keep watching* goes on listening while an agent works. iOS suspends apps in the background: there you hear of it when you open the app again.
@@ -63,6 +91,7 @@ For releases, put your Android key into `android/key.properties` (`storeFile`, `
 | `rust/src` | Pairing, the link and its reconnecting, sync, chats, diffs, terminals |
 | `rust/src/api` | What Dart sees. After a change run `flutter_rust_bridge_codegen generate` |
 | `lib/screens`, `lib/widgets` | The app |
+| `lib/desk`, `lib/reach.dart` | The Desktop page and all behind it |
 | `lib/theme.dart` | Colours, corners, what floats |
 | `tool/e2e` | The real desktop in a virtual screen with a stand-in agent, and the app driven over HTTP |
 
@@ -82,4 +111,4 @@ Against a real desktop (Linux, with Xvfb), which prints what the tests need:
 tool/e2e/desktop.sh path/to/terminalvibe-native
 ```
 
-With those variables set, `cargo test` also runs `tests/desktop.rs`, and `flutter run -d linux -t tool/e2e/app.dart` starts the app linked to it.
+A desktop from before the Desktop page is tested with `TV_E2E_OLD=1`. With those variables set, `cargo test` also runs `tests/desktop.rs`, and `flutter run -d linux -t tool/e2e/app.dart` starts the app linked to it.
