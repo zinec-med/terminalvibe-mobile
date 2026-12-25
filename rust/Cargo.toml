@@ -1,0 +1,27 @@
+[package]
+name = "tv_link"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The phone's side of TerminalVibe: pairing, the live link to the desktop, chats and terminals"
+
+[lib]
+# cdylib/staticlib: what Flutter bundles. rlib: the integration tests.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+base64 = "0.22"
+serde_json = { version = "1", features = ["preserve_order"] }
+# rustls with bundled roots: nothing to look up on the phone, and nothing to cross-compile but ring.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+url = "2"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

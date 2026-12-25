@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Stands in for Claude Code in the end-to-end tests: the part of its headless protocol that TerminalVibe speaks, with
+answers that are always the same. Like the real one it writes a transcript, which the desktop reads the chat from."""
+import datetime, json, os, re, sys, time, uuid
+
+A = sys.argv[1:]
+if "--version" in A or "-v" in A:
+    print("2.1.0 (Claude Code)"); sys.exit()
+if "-p" not in A:
+    sys.exit(0)
+
+def option(n):
+    return A[A.index(n) + 1] if n in A and A.index(n) + 1 < len(A) else None
+
+sid = option("--resume") or option("--session-id") or str(uuid.uuid4())
+folder = os.path.join(os.path.expanduser("~/.claude/projects"), re.sub(r"[^A-Za-z0-9]", "-", os.getcwd()))
+os.makedirs(folder, exist_ok=True)
+LOG = os.path.join(folder, sid + ".jsonl")
+
+def now(): return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def out(o): print(json.dumps(o), flush=True)
+def log(kind, message, **more):
+    row = {"type": kind, "sessionId": sid, "uuid": str(uuid.uuid4()), "timestamp": now(), "cwd": os.getcwd(), "message": message, **more}
+    with open(LOG, "a") as f: f.write(json.dumps(row) + "\n")
+def said(blocks):
+    m = {"role": "assistant", "model": "claude-test", "id": "msg_" + uuid.uuid4().hex[:8], "content": blocks, "usage": {"input_tokens": 10, "output_tokens": 5}}
+    log("assistant", m); out({"type": "assistant", "message": m, "session_id": sid})
+def result(tool, text, extra=None):
+    m = {"role": "user", "content": [{"type": "tool_result", "tool_use_id": tool, "content": text}]}
+    log("user", m, toolUseResult=extra or {}); out({"type": "user", "message": m, "session_id": sid})
+def done(error=None):
+    out({"type": "result", "subtype": "success" if not error else "error_during_execution", "is_error": bool(error), "result": error or "", "session_id": sid})
+def call(name, given):
+    i = "toolu_" + uuid.uuid4().hex[:10]
+    said([{"type": "tool_use", "id": i, "name": name, "input": given}]); return i
+def ask(name, given, tool):
+    r = "req_" + uuid.uuid4().hex[:8]
+    out({"type": "control_request", "request_id": r, "request": {"subtype": "can_use_tool", "tool_name": name, "input": given, "tool_use_id": tool}})
+    while True:
+        m = read()
+        if m["type"] == "control_response": return m["response"].get("response") or {}
+
+waiting, stopped = [], False
+def read():
+    global stopped
+    for line in sys.stdin:
+        m = json.loads(line)
+        if m["type"] == "control_request":
+            out({"type": "control_response", "response": {"subtype": "success", "request_id": m["request_id"], "response": {}}})
+            if m["request"]["subtype"] == "interrupt": stopped = True; return {"type": "interrupt"}
+            continue
+        return m
+    sys.exit(0)
+
+out({"type": "system", "subtype": "init", "session_id": sid, "cwd": os.getcwd(), "model": "claude-test", "tools": []})
+while True:
+    m = waiting.pop(0) if waiting else read()
+    if m["type"] != "user": continue
+    c = m["message"]["content"]
+    text = c if isinstance(c, str) else " ".join(b.get("text", "") for b in c)
+    log("user", {"role": "user", "content": c})
+    out({"type": "user", "isReplay": True, "uuid": m.get("uuid"), "message": m["message"], "session_id": sid})
+    if "permission" in text:
+        t = call("Bash", {"command": "echo hello", "description": "Say hello"})
+        a = ask("Bash", {"command": "echo hello"}, t)
+        ok = a.get("behavior") == "allow"
+        result(t, "hello" if ok else a.get("message", "denied"))
+        said([{"type": "text", "text": "Allowed, and done." if ok else "Denied: " + a.get("message", "")}])
+    elif "question" in text:
+        q = {"questions": [{"question": "Which colours?", "header": "Colours", "multiSelect": True, "options": [{"label": "Red", "description": "Warm"}, {"label": "Blue", "description": "Cold"}, {"label": "Green", "description": ""}]}]}
+        t = call("AskUserQuestion", q)
+        a = ask("AskUserQuestion", q, t)
+        answers = (a.get("updatedInput") or {}).get("answers", {})
+        result(t, "answered", {"answers": answers})
+        said([{"type": "text", "text": "You chose: " + ", ".join(answers.values())}])
+    elif "slow" in text:
+        said([{"type": "text", "text": "Working on it, this takes a while."}])
+        while not stopped: read()
+        stopped = False
+        log("user", {"role": "user", "content": [{"type": "text", "text": "[Request interrupted by user]"}]})
+        done("Interrupted"); continue
+    elif "edit" in text:
+        said([{"type": "thinking", "thinking": "The greeting is in main.rs.\nIt needs a name."}])
+        t = call("Read", {"file_path": os.path.join(os.getcwd(), "main.rs")}); result(t, "fn main() {\n    println!(\"Hello\");\n}")
+        p = os.path.join(os.getcwd(), "main.rs")
+        t = call("Edit", {"file_path": p, "old_string": "Hello", "new_string": "Hello, Ann"})
+        result(t, "The file has been updated.", {"filePath": p, "structuredPatch": [{"oldStart": 1, "oldLines": 3, "newStart": 1, "newLines": 3, "lines": [" fn main() {", "-    println!(\"Hello\");", "+    println!(\"Hello, Ann\");", " }"]}]})
+        t = call("Bash", {"command": "cargo run", "description": "Run it"}); result(t, "Hello, Ann")
+        said([{"type": "text", "text": "The program now greets **Ann**. The change is in `main.rs`:\n\n```rust\nfn main() {\n    println!(\"Hello, Ann\");\n}\n```\n\n| Before | After |\n| --- | --- |\n| Hello | Hello, Ann |\n\n- Built without warnings\n- Ran once, printed the greeting"}])
+    else:
+        said([{"type": "text", "text": "You said: " + text.split(" <terminalvibe_context")[0].strip()}])
+    done()
