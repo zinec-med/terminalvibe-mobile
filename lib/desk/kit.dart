@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -246,12 +247,17 @@ class DeskPage extends StatelessWidget {
       body: Builder(
         builder: (context) {
           final pad = MediaQuery.paddingOf(context);
+          // On a tablet, lines as long as the screen are hard to follow.
+          final side = math.max(
+            0.0,
+            (MediaQuery.sizeOf(context).width - 720) / 2,
+          );
           final list = ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
-              0,
+              side,
               pad.top + 4,
-              0,
+              side,
               (foot == null ? pad.bottom : 0) + 32,
             ),
             children: children,
@@ -470,8 +476,8 @@ extension ReachOf on Session {
 }
 
 /// A line of the index: what there is, and how it stands with it now.
-class Entry extends StatelessWidget {
-  const Entry(
+class IndexLine extends StatelessWidget {
+  const IndexLine(
     this.name,
     this.now, {
     super.key,

@@ -187,18 +187,18 @@ class _HubPageState extends State<HubPage> {
               ),
             const SizedBox(height: 14),
             if (waits > 0)
-              Entry(
+              IndexLine(
                 'Secrets',
                 waits == 1 ? 'an agent asks' : '$waits asked for',
                 ink: t.warn,
                 onTap: () => _go(SecretsScreen(session: s)),
               ),
-            Entry(
+            IndexLine(
               'Workspaces',
               spaces.map((w) => w['label']).join(', '),
               onTap: () => _go(SpacesScreen(session: s)),
             ),
-            Entry(
+            IndexLine(
               'Files',
               _folder.isEmpty ? '~' : base(_folder),
               onTap: () => _go(
@@ -208,12 +208,12 @@ class _HubPageState extends State<HubPage> {
                 ),
               ),
             ),
-            Entry(
+            IndexLine(
               'Browser',
               pages.isEmpty ? '' : pages.map((x) => x['label']).join(', '),
               onTap: _browse,
             ),
-            Entry(
+            IndexLine(
               'Git',
               _git,
               extra: _changed == 0 ? '' : '±$_changed',
@@ -221,14 +221,22 @@ class _HubPageState extends State<HubPage> {
                 GitScreen(session: s, dir: _folder.isEmpty ? null : _folder),
               ),
             ),
-            Entry(
+            IndexLine(
               'Pull requests',
               '',
               onTap: () => _go(PullsScreen(session: s)),
             ),
-            Entry('Tasks', _tasks, onTap: () => _go(TasksScreen(session: s))),
-            Entry('Usage', _spent, onTap: () => _go(UsageScreen(session: s))),
-            Entry(
+            IndexLine(
+              'Tasks',
+              _tasks,
+              onTap: () => _go(TasksScreen(session: s)),
+            ),
+            IndexLine(
+              'Usage',
+              _spent,
+              onTap: () => _go(UsageScreen(session: s)),
+            ),
+            IndexLine(
               'Snippets',
               _snippets,
               last: true,
@@ -264,56 +272,84 @@ class _HubPageState extends State<HubPage> {
 }
 
 /// The open workspace's tabs, as they lie beside each other there.
-class _Strip extends StatelessWidget {
+class _Strip extends StatefulWidget {
   const _Strip({required this.tabs, required this.onTap, required this.onHold});
   final List<Json> tabs;
   final ValueChanged<Json> onTap, onHold;
   @override
+  State<_Strip> createState() => _StripState();
+}
+
+class _StripState extends State<_Strip> {
+  final _open = GlobalKey();
+  Object? _at;
+
+  /// The open tab is in sight, also when it is the twelfth.
+  void _reach() {
+    final now = widget.tabs.where((x) => x['on'] == true).firstOrNull?['id'];
+    if (now == _at) return;
+    _at = now;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_open.currentContext case final c?) {
+        Scrollable.of(c).position.ensureVisible(
+          c.findRenderObject()!,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final t = context.tones;
+    _reach();
+    final t = context.tones, tabs = widget.tabs;
     return SizedBox(
       height: 46,
-      child: ListView.builder(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: tabs.length,
-        itemBuilder: (_, i) {
-          final x = tabs[i], on = x['on'] == true;
-          return Tap(
-            onTap: () => onTap(x),
-            onLongPress: () => onHold(x),
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 190),
-              padding: const EdgeInsets.symmetric(horizontal: 9),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${x['label']}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                      color: on ? t.text : t.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Container(
-                    width: 16,
-                    height: 2.5,
-                    decoration: ShapeDecoration(
-                      color:
-                          paint(x['color']) ??
-                          (on ? t.accent : t.accent.withValues(alpha: 0)),
-                      shape: squircle(2),
-                    ),
-                  ),
-                ],
+        child: Row(children: [for (final x in tabs) _tab(t, x)]),
+      ),
+    );
+  }
+
+  Widget _tab(Tones t, Json x) {
+    final on = x['on'] == true;
+    return Tap(
+      key: on ? _open : null,
+      onTap: () => widget.onTap(x),
+      onLongPress: () => widget.onHold(x),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 190),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '${x['label']}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                color: on ? t.text : t.muted,
               ),
             ),
-          );
-        },
+            const SizedBox(height: 5),
+            Container(
+              width: 16,
+              height: 2.5,
+              decoration: ShapeDecoration(
+                color:
+                    paint(x['color']) ??
+                    (on ? t.accent : t.accent.withValues(alpha: 0)),
+                shape: squircle(2),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -370,8 +370,10 @@ class ChangesView extends StatelessWidget {
     required this.files,
     required this.onOpen,
     this.base = '',
+    this.onUndo,
   });
   final String base;
+  final VoidCallback? onUndo;
   final List<FileChange> files;
   final void Function(FileChange? file) onOpen;
   @override
@@ -445,6 +447,31 @@ class ChangesView extends StatelessWidget {
                 child: Text(
                   'and ${files.length - most} more',
                   style: TextStyle(fontSize: 13, color: t.dim),
+                ),
+              ),
+            ),
+          if (onUndo != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Tap(
+                onTap: onUndo,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.undo2, size: 15, color: t.muted),
+                      const SizedBox(width: 7),
+                      Text(
+                        'Undo',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: t.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -236,6 +236,21 @@ class Lens extends ChangeNotifier {
   }
 
   Offset toWindow(Offset p) => middle + (p - _box.center(Offset.zero)) / zoom;
+  Offset toBox(Offset p) => _box.center(Offset.zero) + (p - middle) * zoom;
+
+  /// From close up the view goes along with the pointer.
+  void follow(Offset p) {
+    final s = seen, m = math.min(s.width, s.height) * 0.12;
+    double off(double at, double from, double to) => at < from + m
+        ? at - from - m
+        : at > to - m
+        ? at - to + m
+        : 0;
+    middle += Offset(off(p.dx, s.left, s.right), off(p.dy, s.top, s.bottom));
+    _keep();
+    notifyListeners();
+  }
+
   Rect get seen => Rect.fromCenter(
     center: middle,
     width: _box.width / zoom,
@@ -244,7 +259,8 @@ class Lens extends ChangeNotifier {
 }
 
 /// The picture under the fingers. A tap clicks, one finger scrolls, two look closer; held, it is the right button, or
-/// drags when it moves.
+/// drags when it moves. With a [Pane.pointer] the glass is a trackpad: one finger moves it, a tap clicks where it is,
+/// two fingers scroll.
 class Pane extends StatefulWidget {
   const Pane({
     super.key,
@@ -253,6 +269,7 @@ class Pane extends StatefulWidget {
     this.only,
     this.onTouch,
     this.touch = true,
+    this.pointer = false,
   });
   final Feed feed;
   final Lens lens;
@@ -260,7 +277,7 @@ class Pane extends StatefulWidget {
   /// The part of the window that is shown, in its pixels.
   final Rect? Function()? only;
   final VoidCallback? onTouch;
-  final bool touch;
+  final bool touch, pointer;
   @override
   State<Pane> createState() => _PaneState();
 }
@@ -276,6 +293,107 @@ class _PaneState extends State<Pane> {
 
   Feed get _f => widget.feed;
   Lens get _l => widget.lens;
+
+  // ── The pointer ──
+  /// Where it is, in the window's pixels.
+  Offset? _spot;
+  bool _moved = false;
+
+  /// What two fingers turned out to do.
+  _Two _two = _Two.unknown;
+  Offset _gone = Offset.zero;
+
+  /// Slowly it goes slower than the finger, for what is small; fast it crosses the window at once.
+  void _slide(Offset by, Rect whole) {
+    final gain = (0.55 + by.distance / 9).clamp(0.55, 2.2);
+    final p = _spot! + by * gain / _l.zoom;
+    // The window's own edge would only make it another size.
+    final r = whole.deflate(6);
+    _spot = Offset(p.dx.clamp(r.left, r.right), p.dy.clamp(r.top, r.bottom));
+    _moved = true;
+    _f.hand({'t': 'move', 'x': _spot!.dx, 'y': _spot!.dy});
+    _l.close ? _l.follow(_spot!) : setState(() {});
+  }
+
+  void _click([int button = 0]) => _tap(_l.toBox(_spot!), button: button);
+
+  Map<Type, GestureRecognizerFactory> _trackpad(Rect whole) => {
+    TapGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+          TapGestureRecognizer.new,
+          (g) => g.onTapUp = (_) => _click(),
+        ),
+    LongPressGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+          LongPressGestureRecognizer.new,
+          (g) => g
+            ..onLongPressStart = (d) {
+              HapticFeedback.mediumImpact();
+              _drag = _last = d.localPosition;
+              _ring(_l.toBox(_spot!));
+              _held = false;
+            }
+            ..onLongPressMoveUpdate = (d) {
+              if (_drag == null) return;
+              if (!_held) {
+                if ((d.localPosition - _drag!).distance < 8) return;
+                _held = true;
+                _last = d.localPosition;
+                _f.hand({'t': 'down', 'x': _spot!.dx, 'y': _spot!.dy});
+              }
+              _slide(d.localPosition - _last, whole);
+              _last = d.localPosition;
+            }
+            ..onLongPressEnd = (_) {
+              if (_held) {
+                _f.hand({'t': 'up', 'x': _spot!.dx, 'y': _spot!.dy});
+              } else if (_drag != null) {
+                _click(2);
+              }
+              _drag = null;
+              _held = false;
+            },
+        ),
+    ScaleGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
+          ScaleGestureRecognizer.new,
+          (g) => g
+            // It has to go along from the start: small ways are what it is for.
+            ..gestureSettings = const DeviceGestureSettings(touchSlop: 5)
+            ..dragStartBehavior = DragStartBehavior.down
+            ..onStart = (d) {
+              _last = d.localFocalPoint;
+              _scale = 1;
+              _two = _Two.unknown;
+              _gone = Offset.zero;
+            }
+            ..onUpdate = (d) {
+              final by = d.localFocalPoint - _last;
+              _last = d.localFocalPoint;
+              if (d.pointerCount == 1) return _slide(by, whole);
+              _gone += by;
+              if (_two == _Two.unknown) {
+                if ((d.scale - 1).abs() > 0.07) {
+                  _two = _Two.zoom;
+                } else if (_gone.distance > 9) {
+                  _two = _Two.scroll;
+                }
+              }
+              if (_two == _Two.zoom) {
+                _l.move(by, d.scale / _scale, d.localFocalPoint);
+                _scale = d.scale;
+              } else if (_two == _Two.scroll) {
+                _f.hand({
+                  't': 'wheel',
+                  'x': _spot!.dx,
+                  'y': _spot!.dy,
+                  'dx': by.dx / _l.zoom,
+                  'dy': by.dy / _l.zoom,
+                });
+              }
+            },
+        ),
+  };
 
   @override
   void dispose() {
@@ -357,6 +475,51 @@ class _PaneState extends State<Pane> {
           ),
         );
         if (!widget.touch) return view;
+        if (widget.pointer) {
+          // Another pane is looked at: it is there, too.
+          if (_spot == null || !whole.contains(_spot!)) _spot = whole.center;
+          return RawGestureDetector(
+            key: const ValueKey('trackpad'),
+            behavior: HitTestBehavior.opaque,
+            gestures: _trackpad(whole),
+            child: Stack(
+              children: [
+                Positioned.fill(child: view),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _Arrow(
+                        _l.toBox(_spot!),
+                        '${_f.about['cursor']}',
+                        t.accent,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: 14,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: _moved || _mark != null ? 0 : 1,
+                      duration: const Duration(milliseconds: 260),
+                      child: Text(
+                        'Slide to move the pointer, tap to click.\nTwo fingers scroll, or look closer.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.45,
+                          color: t.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
@@ -447,6 +610,84 @@ class _PaneState extends State<Pane> {
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
   }
+}
+
+enum _Two { unknown, scroll, zoom }
+
+/// The desktop's pointer, as big at every distance. Over what can be clicked it takes the accent's colour.
+class _Arrow extends CustomPainter {
+  const _Arrow(this.at, this.kind, this.accent);
+  final Offset at;
+  final String kind;
+  final Color accent;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edge = Paint()
+      ..color = const Color(0xe6000000)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final ink = Paint()
+      ..color = const Color(0xffffffff)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    // Small enough to see what it stands on.
+    canvas.scale(0.8);
+    final wide = {'EwResize', 'ColResize', 'EResize', 'WResize'}.contains(kind);
+    final high = {'NsResize', 'RowResize', 'NResize', 'SResize'}.contains(kind);
+    if (kind == 'Text' || wide || high) {
+      if (high) canvas.rotate(math.pi / 2);
+      final p = Path();
+      if (kind == 'Text') {
+        p
+          ..moveTo(-3.5, -10)
+          ..quadraticBezierTo(0, -10, 0, -7)
+          ..quadraticBezierTo(0, -10, 3.5, -10)
+          ..moveTo(0, -7)
+          ..lineTo(0, 7)
+          ..moveTo(-3.5, 10)
+          ..quadraticBezierTo(0, 10, 0, 7)
+          ..quadraticBezierTo(0, 10, 3.5, 10);
+      } else {
+        p
+          ..moveTo(-10, 0)
+          ..lineTo(10, 0)
+          ..moveTo(-6, -4)
+          ..lineTo(-10, 0)
+          ..lineTo(-6, 4)
+          ..moveTo(6, -4)
+          ..lineTo(10, 0)
+          ..lineTo(6, 4);
+      }
+      canvas
+        ..drawPath(p, edge)
+        ..drawPath(p, ink);
+    } else {
+      final p = Path()
+        ..moveTo(0, 0)
+        ..lineTo(6.6, 18.4)
+        ..lineTo(9.6, 10.6)
+        ..lineTo(17.4, 7.6)
+        ..close();
+      canvas
+        ..drawShadow(p, const Color(0xff000000), 3, true)
+        ..drawPath(p, edge)
+        ..drawPath(
+          p,
+          Paint()..color = kind == 'Pointer' ? accent : const Color(0xffffffff),
+        );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Arrow old) =>
+      old.at != at || old.kind != kind || old.accent != accent;
 }
 
 class _Window extends CustomPainter {
@@ -692,6 +933,10 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
   final _lens = Lens(), _focus = FocusNode();
   String? _at;
   bool _asking = false, _touched = false;
+
+  /// Whether there is a pointer. Not said: with the whole window, where a fingertip covers three buttons.
+  bool? _pointer;
+  bool get _points => _pointer ?? _at == null;
   late String? _first = widget.tab;
 
   @override
@@ -761,6 +1006,15 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
         subtitle: '${_feed.about['workspace'] ?? 'Live window'}',
         actions: [
           IconBtn(
+            LucideIcons.mousePointer2,
+            label: 'Pointer',
+            color: _points ? t.accent : t.text,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _pointer = !_points);
+            },
+          ),
+          IconBtn(
             LucideIcons.keyboard,
             label: 'Keyboard',
             color: _focus.hasFocus ? t.accent : t.text,
@@ -776,6 +1030,7 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
             child: Pane(
               feed: _feed,
               lens: _lens,
+              pointer: _points,
               onTouch: () {
                 _touched = true;
                 // What it had there already counts, too.

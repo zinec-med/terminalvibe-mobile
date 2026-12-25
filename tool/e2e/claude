@@ -80,6 +80,9 @@ while True:
         stopped = False
         log("user", {"role": "user", "content": [{"type": "text", "text": "[Request interrupted by user]"}]})
         done("Interrupted"); continue
+    elif "used up" in text:
+        said([{"type": "text", "text": "Claude AI usage limit reached"}])
+        done("Usage limit reached · resets in 2h 10m"); continue
     elif "tour" in text:
         # Some of everything, as a real one would do it.
         here = os.getcwd()
@@ -123,6 +126,13 @@ export async function refresh() {
 - [ ] The same fix in the admin app
 
 > The server still accepts a used token for 5 seconds. See [the notes](https://example.com/notes)."""}])
+    elif "really change" in text:
+        # Not only told: the file is another one afterwards, for what can be undone.
+        p = os.path.join(os.getcwd(), "greeting.txt")
+        t = call("Write", {"file_path": p, "content": "Good evening\n"}); time.sleep(PACE)
+        with open(p, "w") as f: f.write("Good evening\n")
+        result(t, "File created", {"filePath": p, "structuredPatch": [{"oldStart": 0, "oldLines": 0, "newStart": 1, "newLines": 1, "lines": ["+Good evening"]}]})
+        said([{"type": "text", "text": "There is a greeting now."}])
     elif "edit" in text:
         said([{"type": "thinking", "thinking": "The greeting is in main.rs.\nIt needs a name."}])
         t = call("Read", {"file_path": os.path.join(os.getcwd(), "main.rs")}); result(t, "fn main() {\n    println!(\"Hello\");\n}")

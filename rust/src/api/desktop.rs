@@ -188,6 +188,7 @@ impl Desktop {
     fn queue(&self, thread: &str, act: &str, message: &str) -> Result<Value, LinkError> {
         Ok(self.post(thread, "queue", json!({ "act": act, "msgId": message }))?)
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn set_picks(
         &self,
         thread: String,

@@ -27,6 +27,7 @@ class EntryView extends StatelessWidget {
     required this.onFile,
     required this.onAgent,
     required this.onReview,
+    this.onUndo,
     required this.onSay,
     required this.onFork,
     required this.onReuse,
@@ -48,6 +49,9 @@ class EntryView extends StatelessWidget {
   final void Function(SubRef sub) onAgent;
   final void Function(List<FileChange> files, String title, [String? at])
   onReview;
+
+  /// Takes back what this turn changed. Null: it can't.
+  final VoidCallback? onUndo;
   final void Function(String text) onSay;
   final void Function(ForkPoint at) onFork;
   final void Function(String text) onReuse;
@@ -88,6 +92,7 @@ class EntryView extends StatelessWidget {
               EntryKind.changes => ChangesView(
                 files: e.files,
                 base: session.row(thread)?.cwd ?? '',
+                onUndo: onUndo,
                 onOpen: (f) => onReview(e.files, 'Changes', f?.path),
               ),
               EntryKind.error => _error(t),

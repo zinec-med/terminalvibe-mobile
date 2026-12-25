@@ -330,6 +330,8 @@ class _FolderScreenState extends State<FolderScreen> {
                     child: Text(
                       c.folder
                           ? 'Choose “${base(at)}”'
+                          : _picked.isEmpty
+                          ? 'Choose'
                           : 'Choose ${_picked.length}',
                     ),
                   ),

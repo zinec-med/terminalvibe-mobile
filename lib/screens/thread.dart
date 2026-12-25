@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
-import '../session.dart';
+import '../desk/kit.dart';
+import '../desk/live.dart';
 import '../src/rust/api/types.dart';
-import '../theme.dart';
 import '../voice.dart';
 import '../widgets/ask.dart';
-import '../widgets/common.dart';
 import '../widgets/composer.dart';
 import '../widgets/entry.dart';
 import '../widgets/steps.dart';
@@ -149,6 +148,109 @@ class _ThreadScreenState extends State<ThreadScreen> {
     if (store.entries.isNotEmpty) _unused = false;
     if (_down) _still = null;
     setState(() {});
+    // A stopped agent may have used up its plan: the desktop knows until when.
+    final h = store.head, now = h != null && !h.working && !h.starting;
+    if (now && !_rests) {
+      _askQuota();
+      _askUndo();
+    }
+    if (!now) _quota = _undo = null;
+    _rests = now;
+  }
+
+  bool _rests = false;
+
+  /// When the plan is back, and whether the thread goes on by itself then.
+  ({int at, bool set})? _quota;
+  Future<void> _askQuota([bool? on]) async {
+    final far = _s.reach, id = _id;
+    if (far == null || id == null || !far.knows('quota')) return;
+    Future<void> get() async {
+      final v = await far.ask('quota', [id, on]);
+      if (!mounted || _id != id) return;
+      setState(
+        () => _quota = v is Json && v['at'] is int && v['at'] > v['now']
+            ? (at: v['at'] as int, set: v['set'] == true)
+            : null,
+      );
+    }
+
+    if (on != null) return attempt(context, get);
+    try {
+      await get();
+    } catch (_) {
+      // The thread itself says what stopped it.
+    }
+  }
+
+  /// What the last turn did to the files, when it can be taken back.
+  Json? _undo;
+  Future<void> _askUndo() async {
+    final far = _s.reach, id = _id;
+    if (far == null || id == null || !far.knows('undo')) return;
+    _undo = null;
+    try {
+      final v = await far.ask('undo', [id]);
+      if (v is! Json) return;
+      final asked = _store?.entries
+          .where((e) => e.kind == EntryKind.user)
+          .lastOrNull;
+      // Another turn's, from before it kept them.
+      if ((v['at'] as int) < (asked?.at ?? 0) - 60000) return;
+      final to = v['to'] ?? await far.run('git:snapshot', [v['cwd']]);
+      if (to == null || to == v['from']) return;
+      var files = [
+        for (final f in rows(
+          await far.run('git:turn-diff', [v['cwd'], v['from'], to]),
+        ))
+          '${f['path']}',
+      ];
+      // Others worked in that folder at the time: only what this one touched is its own.
+      if (v['mixed'] == true) {
+        final own = {
+          for (final e in _store?.entries ?? const <Entry>[])
+            if (e.kind == EntryKind.changes && e.at >= (asked?.at ?? 0))
+              for (final f in e.files) f.path,
+        };
+        files = files.where(own.contains).toList();
+      }
+      if (!mounted || _id != id || !_rests || files.isEmpty) return;
+      setState(() => _undo = {...v, 'to': to, 'files': files});
+    } catch (_) {
+      // Without it nothing is offered.
+    }
+  }
+
+  Future<void> _takeBack() async {
+    final u = _undo, id = _id;
+    if (u == null || id == null) return;
+    final files = words(u['files']);
+    final what = files.length == 1 ? 'one file' : '${files.length} files';
+    final ok = await confirm(
+      context,
+      title: 'Undo what this turn changed?',
+      text:
+          'On the desktop, $what will be as before it: '
+          '${files.take(3).map(folderName).join(', ')}'
+          '${files.length > 3 ? ' and ${files.length - 3} more' : ''}.',
+      action: 'Undo',
+    );
+    if (!ok || !mounted) return;
+    await attempt(context, () async {
+      final r = await _s.far.run('git:undo-turn', [
+        u['cwd'],
+        u['from'],
+        u['to'],
+        files,
+      ]);
+      if (r is! Json || r['ok'] != true) {
+        throw r is Json ? '${r['error']}' : 'It could not be undone.';
+      }
+      await _s.far.ask('undo', [id, u['to']]);
+      if (!mounted) return;
+      setState(() => _undo = null);
+      say(context, 'Undid the changes to $what');
+    });
   }
 
   void _scrolled() {
@@ -510,6 +612,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
           onFile: _file,
           onAgent: _agent,
           onReview: _review,
+          onUndo: next == null && _undo != null ? _takeBack : null,
           onSay: _say,
           onFork: _fork,
           onReuse: _remark,
@@ -611,6 +714,16 @@ class _ThreadScreenState extends State<ThreadScreen> {
     final urls = [for (final p in h.procs) ...p.urls];
     final idle = !h.working && !h.starting && h.ask == null && h.queued.isEmpty;
     final pills = <Widget>[
+      if (_quota case final q? when idle)
+        Pill(
+          icon: q.set ? LucideIcons.alarmClockCheck : LucideIcons.alarmClock,
+          label: q.set
+              ? 'Goes on at ${clock(context, q.at)}'
+              : 'Resume at ${clock(context, q.at)}',
+          color: t.warn,
+          on: q.set,
+          onTap: () => _askQuota(!q.set),
+        ),
       if (h.interrupted && idle)
         Pill(
           icon: LucideIcons.play,
@@ -790,6 +903,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
           () => terminalAt(context, _s, h.cwd),
         ),
         (LucideIcons.globe, 'Preview an app', () => askPreview(context, _s)),
+        if (_undo != null)
+          (LucideIcons.undo2, 'Undo the last turn’s changes', _takeBack),
+        if (_s.reach != null)
+          (
+            LucideIcons.monitor,
+            'Open in the desktop’s window',
+            () => attempt(context, () async {
+              await _s.far.ask('go', ['', h.id]);
+              if (mounted) await push(context, LiveScreen(session: _s));
+            }),
+          ),
         (
           LucideIcons.messageSquareDashed,
           'Ask beside, in a side chat',

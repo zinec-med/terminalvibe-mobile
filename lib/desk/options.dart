@@ -89,7 +89,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
           ),
           if (q.isEmpty)
             for (final (i, c) in l.indexed)
-              Entry(
+              IndexLine(
                 '${c['name']}',
                 '',
                 below: [

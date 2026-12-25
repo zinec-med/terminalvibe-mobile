@@ -361,3 +361,188 @@ fn hints_and_agents() {
         .any(|x| x["id"] == w["id"]));
     d.stop();
 }
+
+/// What the window itself lets the phone do; `None` where the desktop is older than that.
+fn window(d: &Arc<Live>, what: &str, args: Value) -> Value {
+    d.post(&format!("/api/window/{what}"), &json!({ "args": args }))
+        .unwrap_or_else(|e| panic!("{what}: {e:?}"))
+}
+fn backend(d: &Arc<Live>, what: &str, args: Value) -> Value {
+    d.post("/api/do", &json!({ "what": what, "args": args }))
+        .unwrap_or_else(|e| panic!("{what}: {e:?}"))
+}
+fn newer(d: &Arc<Live>) -> bool {
+    let new = d.get("/api/can").is_ok_and(|v| v["window"].is_object());
+    // The new desktop is asked for by name, so that a broken one isn't taken for an old one.
+    assert_eq!(new, std::env::var("TV_E2E_OLD").is_err());
+    new
+}
+
+#[test]
+fn the_window() {
+    let Some(d) = desktop() else { return };
+    if !newer(&d) {
+        return d.stop();
+    }
+    let can = d.get("/api/can").unwrap();
+    for m in [
+        "tree",
+        "go",
+        "menu",
+        "pick",
+        "answer",
+        "settings",
+        "set",
+        "commands",
+        "run",
+        "bind",
+        "themes",
+        "import",
+        "snippets",
+        "snippet",
+        "history",
+        "page",
+        "new",
+        "profile",
+        "secrets",
+        "secret",
+        "providers",
+        "provider",
+        "login",
+        "quota",
+        "hand",
+        "clip",
+        "chosen",
+    ] {
+        let l = can["window"]["methods"].as_array().unwrap();
+        assert!(l.iter().any(|x| x == m), "{m} is missing");
+    }
+
+    // A tab, its menu, and what the menu does.
+    let made = window(&d, "new", json!(["terminal"]));
+    let (ws, tab) = (
+        made["workspace"].as_str().unwrap().to_owned(),
+        made["tab"].as_str().unwrap().to_owned(),
+    );
+    let find = |tab: &str| {
+        let t = window(&d, "tree", json!([]));
+        t.to_string().contains(&format!("\"id\":\"{tab}\""))
+    };
+    assert!(find(&tab));
+    let menu = window(&d, "menu", json!(["tab", tab]));
+    let l = menu["menu"]["items"]
+        .as_array()
+        .or(menu["menu"].as_array())
+        .unwrap_or_else(|| panic!("{menu}"));
+    assert!(l.len() > 3, "{menu}");
+    window(&d, "go", json!([ws, tab]));
+
+    // A setting: told, changed, and put back.
+    let value = |key: &str| {
+        let l = window(&d, "settings", json!([]));
+        let found = l
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|c| c["groups"].as_array().unwrap())
+            .flat_map(|g| g["rows"].as_array().unwrap())
+            .find(|r| r["key"] == key)
+            .cloned();
+        found.unwrap_or_else(|| panic!("no {key}"))["value"].clone()
+    };
+    let was = value("cursorBlink");
+    window(
+        &d,
+        "set",
+        json!(["cursorBlink", !was.as_bool().unwrap_or(true)]),
+    );
+    assert_ne!(value("cursorBlink"), was);
+    window(&d, "set", json!(["cursorBlink", was]));
+    assert_eq!(value("cursorBlink"), was);
+
+    // What isn't the phone's stays closed.
+    assert!(d
+        .post("/api/do", &json!({ "what": "app:quit", "args": [] }))
+        .is_err());
+    assert!(d
+        .post("/api/window/nonsense", &json!({ "args": [] }))
+        .is_err());
+    d.stop();
+}
+
+#[test]
+fn files_and_git() {
+    let Some(d) = desktop() else { return };
+    if !newer(&d) {
+        return d.stop();
+    }
+    let home = backend(&d, "fs:list-dir", json!(["~"]));
+    assert!(home
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|f| f["name"] == "projects"));
+    let dir = folder();
+    assert_ne!(
+        backend(&d, "fs:create", json!([dir, "note.txt", false])),
+        false
+    );
+    let has = |n: &str| {
+        let l = backend(&d, "fs:list-dir", json!([dir]));
+        l.as_array().unwrap().iter().any(|f| f["name"] == n)
+    };
+    assert!(has("note.txt"));
+    assert_ne!(
+        backend(
+            &d,
+            "fs:rename",
+            json!([format!("{dir}/note.txt"), "note.md"])
+        ),
+        false
+    );
+    assert!(has("note.md") && !has("note.txt"));
+    std::fs::remove_file(format!("{dir}/note.md")).unwrap();
+    // A file comes over as it is.
+    let b = d
+        .bytes_in(
+            &format!("/api/file?path={}", dir.replace('/', "%2F") + "%2Fmain.rs"),
+            Duration::from_secs(20),
+        )
+        .unwrap();
+    assert_eq!(b, std::fs::read(format!("{dir}/main.rs")).unwrap());
+    assert!(backend(&d, "tasks:list", json!([]))["system"].is_object());
+    d.stop();
+}
+
+#[test]
+fn the_picture() {
+    let Some(d) = desktop() else { return };
+    if !newer(&d) {
+        return d.stop();
+    }
+    let look = |since: i64| {
+        let b = d
+            .bytes_in(
+                &format!("/api/screen?viewer=test&since={since}&width=0"),
+                Duration::from_secs(20),
+            )
+            .unwrap();
+        tv_link::glass::unpacked(&b).unwrap()
+    };
+    let a = look(0);
+    assert!(a.w > 300 && a.h > 200 && a.whole && !a.parts.is_empty());
+    // Something new is on it: only that comes.
+    window(&d, "new", json!(["terminal"]));
+    let end = Instant::now() + Duration::from_secs(15);
+    let mut n = a.n;
+    loop {
+        let b = look(n);
+        n = b.n;
+        if !b.parts.is_empty() {
+            assert!(!b.whole);
+            break;
+        }
+        assert!(Instant::now() < end, "nothing new came");
+    }
+    d.stop();
+}

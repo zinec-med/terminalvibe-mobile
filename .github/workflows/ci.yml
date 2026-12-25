@@ -38,7 +38,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: rust }
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib/*.dart lib/screens lib/widgets test tool hook
+      - run: dart format --output=none --set-exit-if-changed lib/*.dart lib/desk lib/screens lib/widgets test tool hook
       - run: flutter analyze
       - run: flutter test
 
@@ -55,7 +55,16 @@ jobs:
       - run: cd rust && (rustup show active-toolchain || rustup toolchain install)
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: rust, key: android }
-      - run: flutter build apk --release
+      # One test key for all runs, so that a newer APK installs over the one before.
+      - uses: actions/cache@v4
+        with: { path: ~/.android-test, key: test-key }
+      - run: |
+          key=~/.android-test/debug.keystore
+          mkdir -p ~/.android-test
+          [ -f "$key" ] || keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10950
+          echo "ANDROID_USER_HOME=$HOME/.android-test" >> "$GITHUB_ENV"
+      - run: flutter build apk --release --build-number ${{ github.run_number }}
       # Only Dart names it, so the shrinker takes it for unused; without it there are no notifications.
       - name: The notification icon is in it
         run: |
