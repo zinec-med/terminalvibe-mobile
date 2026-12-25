@@ -59,6 +59,9 @@ class AppState extends State<App> with WidgetsBindingObserver {
   /// The threads on the way, the shown one last.
   final threadsShown = <String>[];
 
+  /// The home page shows the threads, not the terminals.
+  bool listShown = true;
+
   /// On a wide screen a thread is shown beside the list, not over it.
   bool wide = false;
   final beside = ValueNotifier<Beside?>(null);
@@ -201,14 +204,16 @@ class AppState extends State<App> with WidgetsBindingObserver {
       return;
     }
     HapticFeedback.mediumImpact();
-    final context = _nav.currentContext;
-    if (context == null) return;
+    final context = _nav.currentContext, nav = _nav.currentState;
+    if (context == null || nav == null) return;
+    // The list has the question itself.
+    if (listShown && (wide || !nav.canPop())) return;
     _messenger.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         toast(
           context.tones,
-          '${a.title}\n${a.text}',
+          '${a.title}\n${a.text.split('\n').first}',
           action: ('Answer', () => openThread(a.thread)),
         ),
       );

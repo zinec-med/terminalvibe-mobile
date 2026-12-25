@@ -261,13 +261,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
               label: 'Review the changes',
               onTap: () => _review(changes, 'Changes'),
               child: Container(
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 11),
+                height: 44,
+                padding: const EdgeInsets.only(left: 14, right: 4),
                 alignment: Alignment.center,
-                decoration: ShapeDecoration(
-                  color: t.surface,
-                  shape: StadiumBorder(side: BorderSide(color: t.line)),
-                ),
                 child: Counts(
                   added: changes.fold(0, (n, f) => n + f.added),
                   removed: changes.fold(0, (n, f) => n + f.removed),
@@ -313,6 +309,23 @@ class _ThreadScreenState extends State<ThreadScreen> {
                         ),
                       ),
                       Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 28,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [t.back, t.back.withValues(alpha: 0)],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
                         bottom: 10,
                         left: 0,
                         right: 0,
@@ -321,7 +334,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                     ],
                   ),
                 ),
-                if (fresh) _foot(t, h, changes.isNotEmpty),
+                if (fresh) _foot(t, h, changes.isNotEmpty, blank),
               ],
             ),
     );
@@ -510,21 +523,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
               label: 'To the end',
               onTap: _toEnd,
               child: Container(
-                height: 38,
-                padding: EdgeInsets.symmetric(horizontal: news ? 15 : 10),
-                decoration: ShapeDecoration(
-                  color: news ? t.accent : t.surface,
-                  shape: StadiumBorder(
-                    side: BorderSide(color: news ? t.accent : t.border),
-                  ),
-                  shadows: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+                height: 40,
+                padding: EdgeInsets.symmetric(horizontal: news ? 15 : 11),
+                decoration: raised(t, 15, color: news ? t.accent : null),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -550,14 +551,14 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
   }
 
-  Widget _foot(Tones t, ThreadHead? h, bool changed) => SafeArea(
+  Widget _foot(Tones t, ThreadHead? h, bool changed, bool blank) => SafeArea(
     top: false,
     child: Center(
       heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -579,6 +580,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 ),
               Composer(
                 key: _composer,
+                open: blank,
                 session: _s,
                 id: _id,
                 head: h,

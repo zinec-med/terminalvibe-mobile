@@ -380,7 +380,7 @@ class _TapState extends State<Tap> {
   }
 }
 
-/// A round button with an icon, 44 points to hit.
+/// A button with an icon, 44 points to hit.
 class IconBtn extends StatelessWidget {
   const IconBtn(
     this.icon, {
@@ -407,7 +407,7 @@ class IconBtn extends StatelessWidget {
     child: SizedBox.square(
       dimension: box,
       child: DecoratedBox(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+        decoration: ShapeDecoration(color: fill, shape: squircle(box * 0.36)),
         child: Icon(icon, size: size, color: color ?? context.tones.muted),
       ),
     ),
@@ -446,11 +446,16 @@ class Pill extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 13),
         decoration: ShapeDecoration(
-          color: on ? t.active : null,
-          shape: StadiumBorder(
+          color: on
+              ? t.active
+              : framed
+              ? t.surface
+              : null,
+          shape: squircle(
+            height * 0.39,
             side: framed
                 ? BorderSide(
-                    color: on ? t.accent.withValues(alpha: 0.45) : t.border,
+                    color: on ? t.accent.withValues(alpha: 0.45) : t.line,
                   )
                 : BorderSide.none,
           ),
@@ -489,32 +494,55 @@ class Pill extends StatelessWidget {
 
 // ── Surfaces ──
 
-/// A bar that lets what is under it shine through.
-class Frost extends StatelessWidget {
-  const Frost({super.key, required this.child, this.line = true});
+/// Lets the page fade out under what floats above it.
+class Fade extends StatelessWidget {
+  const Fade({super.key, required this.child, this.up = true});
   final Widget child;
-  final bool line;
+
+  /// From the top edge; otherwise from the bottom.
+  final bool up;
+  @override
+  Widget build(BuildContext context) {
+    final back = context.tones.back;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: up ? Alignment.topCenter : Alignment.bottomCenter,
+          end: up ? Alignment.bottomCenter : Alignment.topCenter,
+          colors: [back, back, back.withValues(alpha: 0)],
+          stops: const [0, 0.78, 1],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// A piece of glass with buttons on it.
+class Glass extends StatelessWidget {
+  const Glass({super.key, required this.child, this.radius = 17});
+  final Widget child;
+  final double radius;
   @override
   Widget build(BuildContext context) {
     final t = context.tones;
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.back.withValues(alpha: 0.8),
-            border: line
-                ? Border(bottom: BorderSide(color: t.line, width: 0.7))
-                : null,
+    return DecoratedBox(
+      decoration: raised(t, radius, color: Colors.transparent, lift: 0.8),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: ColoredBox(
+            color: t.surface.withValues(alpha: t.dark ? 0.8 : 0.86),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );
   }
 }
 
-/// The bar of a page: back, what it is, and what can be done.
+/// The top of a page: the way back, what it is, and what can be done. Nothing but its buttons is in the way of the page.
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
   const TopBar({
     super.key,
@@ -523,36 +551,38 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
     this.middle,
     this.actions = const [],
     this.back = true,
-    this.onTitle,
   });
   final String? title, subtitle;
   final Widget? middle;
   final List<Widget> actions;
   final bool back;
-  final VoidCallback? onTitle;
+  static const height = 64.0;
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(height);
   @override
   Widget build(BuildContext context) {
     final t = context.tones, can = back && Navigator.canPop(context);
-    return Frost(
+    return Fade(
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
-          height: 56,
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
           child: Row(
             children: [
-              if (can)
-                IconBtn(
-                  LucideIcons.chevronLeft,
-                  label: 'Back',
-                  size: 25,
-                  box: 48,
-                  color: t.text,
-                  onTap: () => Navigator.maybePop(context),
-                )
-              else
-                const SizedBox(width: 20),
+              if (can) ...[
+                Glass(
+                  child: IconBtn(
+                    LucideIcons.chevronLeft,
+                    label: 'Back',
+                    size: 23,
+                    color: t.text,
+                    onTap: () => Navigator.maybePop(context),
+                  ),
+                ),
+                const SizedBox(width: 13),
+              ] else
+                const SizedBox(width: 6),
               Expanded(
                 child:
                     middle ??
@@ -566,6 +596,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 17,
+                            letterSpacing: -0.2,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -579,8 +610,18 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                       ],
                     ),
               ),
-              ...actions,
-              const SizedBox(width: 6),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Glass(
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -601,10 +642,7 @@ class Group extends StatelessWidget {
     return Container(
       margin: margin ?? const EdgeInsets.symmetric(horizontal: 16),
       clipBehavior: Clip.antiAlias,
-      decoration: ShapeDecoration(
-        color: color ?? t.surface,
-        shape: squircle(22, side: BorderSide(color: t.line)),
-      ),
+      decoration: raised(t, 24, color: color, lift: 0.4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

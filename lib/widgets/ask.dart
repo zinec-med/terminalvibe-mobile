@@ -100,13 +100,7 @@ class _AskCardState extends State<AskCard> {
     return Container(
       margin: widget.margin,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: ShapeDecoration(
-        color: t.surface,
-        shape: squircle(
-          24,
-          side: BorderSide(color: t.warn.withValues(alpha: 0.4)),
-        ),
-      ),
+      decoration: raised(t, 26, lift: 0.4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

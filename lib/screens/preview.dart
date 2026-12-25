@@ -106,7 +106,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
             alignment: Alignment.centerLeft,
             decoration: ShapeDecoration(
               color: t.surface,
-              shape: const StadiumBorder(),
+              shape: squircle(17) as OutlinedBorder,
             ),
             child: Text(
               u == null || u.host.isEmpty

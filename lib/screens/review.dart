@@ -80,6 +80,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             ? 'One file'
             : '${widget.files.length} files',
         actions: [
+          const SizedBox(width: 14),
           Counts(
             added: widget.files.fold(0, (n, f) => n + f.added),
             removed: widget.files.fold(0, (n, f) => n + f.removed),
@@ -143,7 +144,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: ShapeDecoration(
           color: t.surface,
-          shape: squircle(16, side: BorderSide(color: t.line)),
+          shape: squircle(18, side: BorderSide(color: t.line)),
         ),
         child: Row(
           children: [

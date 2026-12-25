@@ -20,6 +20,7 @@ class Composer extends StatefulWidget {
     required this.id,
     required this.head,
     required this.ensure,
+    this.open = false,
     required this.onSent,
     this.onSide,
     this.onFocus,
@@ -29,6 +30,9 @@ class Composer extends StatefulWidget {
 
   /// Null: the thread is made with the first message.
   final String? id;
+
+  /// Shows all it has, used or not.
+  final bool open;
   final ThreadHead? head;
   final Future<String?> Function() ensure;
   final void Function(String thread) onSent;
@@ -391,6 +395,8 @@ class ComposerState extends State<Composer> {
   Widget build(BuildContext context) {
     final t = context.tones, h = widget.head;
     final full = !empty;
+    // A calm line, until it is used.
+    final slim = !widget.open && !full && !_focus.hasFocus && !_listening;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -402,105 +408,117 @@ class ComposerState extends State<Composer> {
               ? const SizedBox(width: double.infinity)
               : _hintList(t),
         ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          decoration: ShapeDecoration(
-            color: t.surface,
-            shape: squircle(
-              28,
-              side: BorderSide(
-                color: _listening
-                    ? t.accent
-                    : _focus.hasFocus
-                    ? Color.lerp(t.border, t.muted, 0.35)!
-                    : t.border,
-              ),
-            ),
-            shadows: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: t.dark ? 0.28 : 0.07),
-                blurRadius: 22,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_photos.isNotEmpty) _photoRow(t),
-              TextField(
-                controller: _text,
-                focusNode: _focus,
-                minLines: 1,
-                maxLines: 8,
-                textCapitalization: TextCapitalization.sentences,
-                keyboardType: TextInputType.multiline,
-                style: const TextStyle(
-                  fontSize: 16.5,
-                  height: 1.4,
-                  letterSpacing: -0.1,
-                ),
-                decoration: InputDecoration(
-                  hintText: _listening
-                      ? 'Listening…'
-                      : _working
-                      ? 'Steer the work…'
-                      : widget.hint,
-                  hintMaxLines: 1,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.fromLTRB(18, 15, 18, 6),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(7, 0, 8, 8),
-                child: Row(
-                  children: [
-                    IconBtn(
-                      LucideIcons.plus,
-                      label: 'Add',
-                      box: 40,
-                      size: 21,
-                      onTap: _add,
-                    ),
-                    Expanded(
-                      child: _listening
-                          ? const _Wave()
-                          : Row(
-                              children: [
-                                Flexible(child: _model(t, h)),
-                                _access(t, h),
-                              ],
-                            ),
-                    ),
-                    if (_listening)
-                      IconBtn(
-                        LucideIcons.check,
-                        label: 'Stop listening',
-                        box: 40,
-                        color: t.accent,
-                        onTap: _hush,
-                      )
-                    else
-                      IconBtn(
-                        LucideIcons.mic,
-                        label: 'Dictate',
-                        box: 40,
-                        onTap: _speak,
+        DecoratedBox(
+          decoration: raised(t, 26, lift: 1.2),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_photos.isNotEmpty) _photoRow(t),
+                Padding(
+                  padding: slim ? const EdgeInsets.all(7) : EdgeInsets.zero,
+                  child: Row(
+                    children: [
+                      if (slim) _tool(t, LucideIcons.plus, 'Add', _add),
+                      // The key keeps the keyboard up while the rest changes around it.
+                      Expanded(
+                        key: const ValueKey('text'),
+                        child: _field(t, slim),
                       ),
-                    const SizedBox(width: 4),
-                    _button(t, full),
-                  ],
+                      if (slim) ...[
+                        _tool(t, LucideIcons.mic, 'Dictate', _speak),
+                        const SizedBox(width: 6),
+                        _button(t, full),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                if (!slim)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(7, 0, 7, 7),
+                    child: Row(
+                      children: [
+                        _tool(t, LucideIcons.plus, 'Add', _add),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: _listening
+                              ? const _Wave()
+                              : Row(
+                                  children: [
+                                    Flexible(child: _model(t, h)),
+                                    _access(t, h),
+                                  ],
+                                ),
+                        ),
+                        if (_listening)
+                          _tool(
+                            t,
+                            LucideIcons.check,
+                            'Stop listening',
+                            _hush,
+                            color: t.accent,
+                          )
+                        else
+                          _tool(t, LucideIcons.mic, 'Dictate', _speak),
+                        const SizedBox(width: 6),
+                        _button(t, full),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
+
+  Widget _tool(
+    Tones t,
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Color? color,
+  }) => IconBtn(
+    icon,
+    label: label,
+    box: 40,
+    size: 20,
+    fill: t.hover,
+    color: color ?? t.text,
+    onTap: onTap,
+  );
+
+  Widget _field(Tones t, bool slim) => TextField(
+    controller: _text,
+    focusNode: _focus,
+    minLines: 1,
+    maxLines: slim ? 1 : 8,
+    textCapitalization: TextCapitalization.sentences,
+    keyboardType: TextInputType.multiline,
+    style: const TextStyle(fontSize: 16.5, height: 1.4, letterSpacing: -0.1),
+    decoration: InputDecoration(
+      hintText: _listening
+          ? 'Listening…'
+          : _working
+          ? 'Steer the work…'
+          : slim
+          ? 'Ask for follow-up changes'
+          : widget.hint,
+      hintMaxLines: 1,
+      filled: false,
+      isDense: true,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      contentPadding: slim
+          ? const EdgeInsets.fromLTRB(12, 8, 8, 8)
+          : const EdgeInsets.fromLTRB(18, 16, 18, 13),
+    ),
+  );
 
   Widget _button(Tones t, bool full) {
     final stop = _working && !full && !_sending;
@@ -521,11 +539,11 @@ class ComposerState extends State<Composer> {
       onLongPress: full && !stop ? _modes : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        width: 38,
-        height: 38,
+        width: 40,
+        height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
+        decoration: ShapeDecoration(
+          shape: squircle(14.5),
           color: stop
               ? t.text
               : full
@@ -538,10 +556,7 @@ class ComposerState extends State<Composer> {
             ? Container(
                 width: 12,
                 height: 12,
-                decoration: BoxDecoration(
-                  color: t.back,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+                decoration: ShapeDecoration(color: t.back, shape: squircle(4)),
               )
             : Icon(
                 LucideIcons.arrowUp,
@@ -654,10 +669,9 @@ class ComposerState extends State<Composer> {
               child: Container(
                 width: 24,
                 height: 24,
-                decoration: BoxDecoration(
-                  color: t.hover,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: t.border),
+                decoration: ShapeDecoration(
+                  color: t.surface,
+                  shape: squircle(9, side: BorderSide(color: t.border)),
                 ),
                 child: Icon(LucideIcons.x, size: 13, color: t.text),
               ),
@@ -674,10 +688,7 @@ class ComposerState extends State<Composer> {
       margin: const EdgeInsets.only(bottom: 8),
       constraints: const BoxConstraints(maxHeight: 236),
       clipBehavior: Clip.antiAlias,
-      decoration: ShapeDecoration(
-        color: t.surface,
-        shape: squircle(22, side: BorderSide(color: t.border)),
-      ),
+      decoration: raised(t, 24),
       child: ListView.builder(
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 6),

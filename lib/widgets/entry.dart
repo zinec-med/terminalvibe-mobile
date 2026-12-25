@@ -365,10 +365,7 @@ class _UserState extends State<_User> {
               ]),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 11),
-                decoration: ShapeDecoration(
-                  color: t.hover,
-                  shape: squircle(22),
-                ),
+                decoration: ShapeDecoration(color: t.said, shape: squircle(22)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

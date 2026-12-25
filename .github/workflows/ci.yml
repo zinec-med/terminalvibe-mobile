@@ -75,3 +75,6 @@ jobs:
         with: { workspaces: rust, key: ios }
       # Without a signature: that needs an Apple developer account.
       - run: flutter build ios --release --no-codesign
+      # Xcode keeps the reason to itself.
+      - if: failure()
+        run: find .dart_tool/hooks_runner -name "std*.txt" -print0 | xargs -0 tail -n 60 | cut -c1-4000

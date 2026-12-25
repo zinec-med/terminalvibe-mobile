@@ -100,7 +100,10 @@ class _ListsState extends State<_Lists> {
               builder: (context, _) => _Dock(
                 at: _at,
                 asks: s.threads?.rows.where((r) => r.asks).length ?? 0,
-                onChange: (i) => setState(() => _at = i),
+                onChange: (i) {
+                  Scope.of(context).listShown = i == 0;
+                  setState(() => _at = i);
+                },
                 onNew: () => _at == 0
                     ? Scope.of(context).openNew()
                     : newTerminal(context, s),
@@ -126,13 +129,6 @@ class _Dock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tones;
-    final shadow = [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: t.dark ? 0.35 : 0.1),
-        blurRadius: 24,
-        offset: const Offset(0, 8),
-      ),
-    ];
     return Row(
       children: [
         Expanded(
@@ -141,11 +137,7 @@ class _Dock extends StatelessWidget {
             child: Container(
               height: 56,
               padding: const EdgeInsets.all(4),
-              decoration: ShapeDecoration(
-                color: t.surface,
-                shadows: shadow,
-                shape: StadiumBorder(side: BorderSide(color: t.border)),
-              ),
+              decoration: raised(t, 22, lift: 1.2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -165,7 +157,7 @@ class _Dock extends StatelessWidget {
                           color: i == at
                               ? t.hover
                               : t.hover.withValues(alpha: 0),
-                          shape: const StadiumBorder(),
+                          shape: squircle(18),
                         ),
                         child: Row(
                           children: [
@@ -205,11 +197,7 @@ class _Dock extends StatelessWidget {
           child: Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(
-              color: t.accent,
-              shape: BoxShape.circle,
-              boxShadow: shadow,
-            ),
+            decoration: raised(t, 22, color: t.accent, lift: 1.2),
             child: Icon(
               at == 0 ? LucideIcons.squarePen : LucideIcons.plus,
               size: at == 0 ? 21 : 24,
@@ -227,95 +215,98 @@ class _Head extends StatelessWidget implements PreferredSizeWidget {
   const _Head({required this.session});
   final Session session;
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(TopBar.height);
   @override
   Widget build(BuildContext context) {
     final store = Scope.of(context).store, t = context.tones;
-    return Frost(
-      line: false,
+    return Fade(
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
-          height: 56,
+        child: Container(
+          height: TopBar.height,
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
           child: Row(
             children: [
-              const SizedBox(width: 20),
-              Image.asset(
-                'assets/brand/mark.png',
-                width: 24,
-                color: t.text,
-                filterQuality: FilterQuality.medium,
-                excludeFromSemantics: true,
-              ),
-              const SizedBox(width: 13),
               Expanded(
                 child: ListenableBuilder(
                   listenable: Listenable.merge([session, store]),
                   builder: (context, _) => Align(
                     alignment: Alignment.centerLeft,
-                    child: Tap(
-                      onTap: () => chooseDesktop(context),
-                      child: SizedBox(
-                        height: 44,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                store.active?.name ?? session.status.name,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
+                    child: Glass(
+                      child: Tap(
+                        onTap: () => chooseDesktop(context),
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.fromLTRB(14, 0, 10, 0),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Badge(
+                                smallSize: 7,
+                                alignment: const Alignment(1.35, -1.2),
+                                backgroundColor: session.online
+                                    ? t.good
+                                    : t.dim,
+                                child: Icon(
+                                  LucideIcons.laptop,
+                                  size: 19,
+                                  color: t.text,
+                                  semanticLabel: session.online
+                                      ? 'Connected'
+                                      : 'Not connected',
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Semantics(
-                              label: session.online
-                                  ? 'Connected'
-                                  : 'Not connected',
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  color: session.online ? t.good : t.dim,
-                                  shape: BoxShape.circle,
+                              const SizedBox(width: 11),
+                              Flexible(
+                                child: Text(
+                                  store.active?.name ?? session.status.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    letterSpacing: -0.1,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              LucideIcons.chevronDown,
-                              size: 16,
-                              color: t.dim,
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Icon(
+                                LucideIcons.chevronsUpDown,
+                                size: 15,
+                                color: t.dim,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              IconBtn(
-                LucideIcons.search,
-                label: 'Search',
-                color: t.text,
-                onTap: () => openSearch(context, session),
-              ),
-              IconBtn(
-                LucideIcons.settings,
-                label: 'Settings',
-                color: t.text,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(session: session),
-                  ),
+              const SizedBox(width: 12),
+              Glass(
+                child: Row(
+                  children: [
+                    IconBtn(
+                      LucideIcons.search,
+                      label: 'Search',
+                      color: t.text,
+                      onTap: () => openSearch(context, session),
+                    ),
+                    IconBtn(
+                      LucideIcons.settings,
+                      label: 'Settings',
+                      color: t.text,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => SettingsScreen(session: session),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
             ],
           ),
         ),

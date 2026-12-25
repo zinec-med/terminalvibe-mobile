@@ -41,6 +41,7 @@ Future<bool> pairWith(BuildContext context, Invite invite) async {
             'Can’t reach the desktop',
             'Is TerminalVibe open there, and are both on the same network? A guest network often keeps devices apart. On Windows, Settings, Phone app can open the firewall.',
           );
+    if (!nav.mounted) return false;
     await showDialog<void>(
       context: nav.context,
       builder: (c) => AlertDialog(

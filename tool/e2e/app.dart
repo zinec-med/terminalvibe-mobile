@@ -46,7 +46,11 @@ Future<void> main() async {
       ),
     ];
   }
-  runApp(App(store: store, notifier: Notifier(), links: false));
+  runApp(
+    _Phone(
+      child: App(store: store, notifier: Notifier(), links: false),
+    ),
+  );
   final server = await HttpServer.bind(
     InternetAddress.loopbackIPv4,
     int.parse(env['TV_E2E_PORT'] ?? '17700'),
@@ -61,6 +65,43 @@ Future<void> main() async {
         ..write(e);
     }
     unawaited(r.response.close());
+  }
+}
+
+/// The insets of a phone, and its clock.
+class _Phone extends StatelessWidget {
+  const _Phone({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final m = MediaQueryData.fromView(View.of(context));
+    const edge = EdgeInsets.only(top: 50, bottom: 24);
+    return MediaQuery(
+      data: m.copyWith(padding: edge, viewPadding: edge),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            child,
+            const Positioned(
+              top: 17,
+              left: 34,
+              child: IgnorePointer(
+                child: DefaultTextStyle(
+                  style: TextStyle(
+                    fontFamily: 'Geist',
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF888E9B),
+                  ),
+                  child: Text('9:41'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

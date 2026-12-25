@@ -111,8 +111,7 @@ class Store extends ChangeNotifier {
       final j = jsonDecode(await _vault.read('store') ?? '{}');
       if (j is! Map) return;
       desktops = [
-        for (final d in j['desktops'] as List? ?? [])
-          if (Paired.fromJson(d) case final p?) p,
+        for (final d in j['desktops'] as List? ?? []) ?Paired.fromJson(d),
       ];
       activeId = j['active'] as String?;
       notify = j['notify'] as bool? ?? true;

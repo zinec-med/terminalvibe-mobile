@@ -388,10 +388,7 @@ class _Working extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         padding: const EdgeInsets.fromLTRB(16, 13, 14, 14),
-        decoration: ShapeDecoration(
-          color: t.surface,
-          shape: squircle(22, side: BorderSide(color: t.line)),
-        ),
+        decoration: raised(t, 24, lift: 0.4),
         child: Column(
           children: [
             Row(
@@ -478,7 +475,7 @@ class ThreadTile extends StatelessWidget {
       onLongPress: onLongPress,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 8),
-        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
         decoration: ShapeDecoration(
           color: chosen == true || shown
               ? t.active
@@ -491,7 +488,7 @@ class ThreadTile extends StatelessWidget {
               _Sign(row: r)
             else
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9),
                 child: Icon(
                   chosen! ? LucideIcons.circleCheck : LucideIcons.circle,
                   size: 22,
@@ -567,11 +564,18 @@ class _Sign extends StatelessWidget {
         ? (LucideIcons.pin, t.dim)
         : (null, t.dim);
     return SizedBox.square(
-      dimension: 28,
+      dimension: 40,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(left: 1, top: 1, child: AgentIcon(row.icon, size: 24)),
+          Container(
+            alignment: Alignment.center,
+            decoration: ShapeDecoration(
+              color: t.surface,
+              shape: squircle(14, side: BorderSide(color: t.line, width: 0.8)),
+            ),
+            child: AgentIcon(row.icon, size: 21),
+          ),
           if (row.working || icon != null)
             Positioned(
               right: -4,

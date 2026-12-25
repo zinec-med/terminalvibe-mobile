@@ -75,16 +75,26 @@ class Tones extends ThemeExtension<Tones> {
     var muted = t.muted, dim = t.dim, border = t.border;
     final foreign = (_light(bg) < 0.4) != dark;
     if (foreign) {
-      (bg, fg) = dark ? (0x10131a, 0xe8ecf4) : (0xf7f8fb, 0x202432);
-      int readable(int c, double ratio) =>
-          [for (var i = 0; i <= 20; i++) _mix(c, fg, i / 20)]
-              .firstWhere((c) => _contrast(c, bg) >= ratio, orElse: () => fg);
+      (bg, fg) = dark ? (0x10131a, 0xe8ecf4) : (0xf3f4f7, 0x1b1f2a);
+      // Darker or lighter until it can be read, but still the same colour.
+      int readable(int c, double ratio) {
+        var h = HSLColor.fromColor(Color(0xFF000000 | c));
+        h = h.withSaturation(h.saturation * 0.82);
+        for (var i = 0; i <= 40; i++) {
+          final l = h.lightness + (dark ? i : -i) / 40;
+          final v =
+              h.withLightness(l.clamp(0, 1)).toColor().toARGB32() & 0xffffff;
+          if (_contrast(v, bg) >= ratio) return v;
+        }
+        return fg;
+      }
+
       accent = readable(accent, 4.5);
       palette = [for (final p in palette) readable(p, 3)];
       (cursor, selection) = (accent, dark ? 0x303b55 : 0xd8dff5);
       (muted, dim, border) = dark
           ? (0xa0a9bb, 0x8994a8, 0x2a3240)
-          : (0x505b70, 0x667085, 0xd9dde6);
+          : (0x4f596c, 0x6b7487, 0xdadee6);
     }
     final edge = border ?? (dark ? 0x2a3240 : 0xd9dde6);
     int own(int? c, int or) => foreign ? or : c ?? or;
@@ -98,9 +108,10 @@ class Tones extends ThemeExtension<Tones> {
       accent: c(accent),
       border: c(edge),
       line: c(_mix(bg, edge, 0.65)),
-      side: c(own(t.sidebar, _mix(bg, fg, 0.03))),
-      surface: c(own(t.surface, _mix(bg, fg, 0.06))),
-      hover: c(own(t.hover, _mix(bg, fg, 0.10))),
+      // By daylight what lies on top is the whiter one.
+      side: c(own(t.sidebar, dark ? _mix(bg, fg, 0.03) : 0xfafbfc)),
+      surface: c(own(t.surface, dark ? _mix(bg, fg, 0.06) : 0xffffff)),
+      hover: c(own(t.hover, _mix(bg, fg, dark ? 0.10 : 0.045))),
       active: c(own(t.active, _mix(bg, accent, 0.14))),
       good: c(palette[2]),
       warn: c(palette[3]),
@@ -115,6 +126,10 @@ class Tones extends ThemeExtension<Tones> {
   final Color back, text, muted, dim, accent, border, line, side, surface;
   final Color hover, active, good, warn, bad, cursor, selection;
   final List<Color> palette;
+
+  /// What the user said, in the chat.
+  Color get said =>
+      Color.alphaBlend(accent.withValues(alpha: dark ? 0.17 : 0.13), back);
 
   /// What is written on the accent.
   Color get onAccent => dark ? const Color(0xFF0D1017) : Colors.white;
@@ -165,6 +180,28 @@ ShapeBorder squircle(double r, {BorderSide side = BorderSide.none}) =>
     RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(r),
       side: side,
+    );
+
+/// What floats above the page: a hairline, and a shadow that is felt more than seen.
+ShapeDecoration raised(Tones t, double r, {Color? color, double lift = 1}) =>
+    ShapeDecoration(
+      color: color ?? t.surface,
+      shape: squircle(
+        r,
+        side: color == null || color.a == 0
+            ? BorderSide(
+                color: t.dark ? t.border.withValues(alpha: 0.8) : t.line,
+                width: 0.8,
+              )
+            : BorderSide.none,
+      ),
+      shadows: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: (t.dark ? 0.3 : 0.07) * lift),
+          blurRadius: 20 * lift,
+          offset: Offset(0, 6 * lift),
+        ),
+      ],
     );
 
 SystemUiOverlayStyle barStyle(Tones t) =>
@@ -270,21 +307,21 @@ ThemeData appTheme(Tones t) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: t.accent,
-        shape: const StadiumBorder(),
+        shape: squircle(19) as OutlinedBorder,
         textStyle: label.copyWith(fontSize: 14.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 52),
-        shape: const StadiumBorder(),
+        shape: squircle(19) as OutlinedBorder,
         textStyle: label,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 52),
-        shape: const StadiumBorder(),
+        shape: squircle(19) as OutlinedBorder,
         side: BorderSide(color: t.border),
         foregroundColor: t.text,
         textStyle: label.copyWith(fontWeight: FontWeight.w500),
@@ -306,6 +343,7 @@ ThemeData appTheme(Tones t) {
       thumbColor: Colors.white,
       overlayColor: Colors.transparent,
       trackHeight: 4,
+      tickMarkShape: SliderTickMarkShape.noTickMark,
       showValueIndicator: ShowValueIndicator.never,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
