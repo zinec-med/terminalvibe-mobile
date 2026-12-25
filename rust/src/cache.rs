@@ -38,7 +38,10 @@ impl Cache {
     }
     fn tidy(&self) {
         let Some(d) = &self.dir else { return };
-        let mut l: Vec<_> = std::fs::read_dir(d).into_iter().flatten().flatten()
+        let mut l: Vec<_> = std::fs::read_dir(d)
+            .into_iter()
+            .flatten()
+            .flatten()
             .filter(|e| e.file_name().to_string_lossy().starts_with("thread-"))
             .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
             .collect();
@@ -58,7 +61,16 @@ pub fn remove(root: &str, desktop: &str) {
 }
 /// Ids come from the network: as a file's name, never a path.
 fn safe(id: &str) -> String {
-    id.chars().take(100).map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
+    id.chars()
+        .take(100)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -74,7 +86,9 @@ mod tests {
         for i in 0..KEPT + 5 {
             c.write(&format!("thread-{i}"), "{}");
         }
-        let n = std::fs::read_dir(PathBuf::from(root).join("___desk")).unwrap().count();
+        let n = std::fs::read_dir(PathBuf::from(root).join("___desk"))
+            .unwrap()
+            .count();
         assert_eq!(n, KEPT + 1);
         c.forget("threads");
         assert_eq!(c.read("threads"), None);

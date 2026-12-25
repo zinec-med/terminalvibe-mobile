@@ -23,13 +23,18 @@ pub fn yes(v: &Value) -> bool {
     }
 }
 pub fn int(v: &Value) -> i64 {
-    v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)).unwrap_or(0)
+    v.as_i64()
+        .or_else(|| v.as_f64().map(|f| f as i64))
+        .unwrap_or(0)
 }
 pub fn list(v: &Value) -> &[Value] {
     v.as_array().map_or(&[], Vec::as_slice)
 }
 pub fn strings(v: &Value) -> Vec<String> {
-    list(v).iter().filter_map(|s| s.as_str().map(Into::into)).collect()
+    list(v)
+        .iter()
+        .filter_map(|s| s.as_str().map(Into::into))
+        .collect()
 }
 /// A moment as milliseconds: the desktop writes ISO texts in histories, numbers elsewhere.
 pub fn time(v: &Value) -> i64 {
@@ -41,12 +46,23 @@ pub fn time(v: &Value) -> i64 {
 fn iso(s: &str) -> Option<i64> {
     let n = |from: usize, to: usize| s.get(from..to)?.parse::<i64>().ok();
     let (y, m, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
-    let (h, min, sec) = (n(11, 13).unwrap_or(0), n(14, 16).unwrap_or(0), n(17, 19).unwrap_or(0));
+    let (h, min, sec) = (
+        n(11, 13).unwrap_or(0),
+        n(14, 16).unwrap_or(0),
+        n(17, 19).unwrap_or(0),
+    );
     let rest = s.get(19..).unwrap_or("");
-    let digits: String = rest.strip_prefix('.').unwrap_or("").chars().take_while(char::is_ascii_digit).collect();
+    let digits: String = rest
+        .strip_prefix('.')
+        .unwrap_or("")
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
     let ms = format!("{digits:0<3}")[..3].parse::<i64>().unwrap_or(0);
     // +02:00 or -0530: what is left after the fraction.
-    let zone = rest.trim_start_matches('.').trim_start_matches(|c: char| c.is_ascii_digit());
+    let zone = rest
+        .trim_start_matches('.')
+        .trim_start_matches(|c: char| c.is_ascii_digit());
     let shift = match zone.as_bytes().first() {
         Some(sign @ (b'+' | b'-')) => {
             let z: String = zone[1..].chars().filter(char::is_ascii_digit).collect();
@@ -70,7 +86,9 @@ pub fn data_url(s: &str) -> Option<(String, Vec<u8>)> {
     Some((kind.to_owned(), unb64(data)?))
 }
 pub fn unb64(s: &str) -> Option<Vec<u8>> {
-    base64::engine::general_purpose::STANDARD.decode(s.trim()).ok()
+    base64::engine::general_purpose::STANDARD
+        .decode(s.trim())
+        .ok()
 }
 pub fn b64(b: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(b)
@@ -85,14 +103,20 @@ mod tests {
         assert_eq!(time(&json!("1970-01-01T00:00:00.000Z")), 0);
         assert_eq!(time(&json!("2026-12-25T10:03:04.5Z")), 1_798_192_984_500);
         assert_eq!(time(&json!("2026-12-25T12:03:04+02:00")), 1_798_192_984_000);
-        assert_eq!(time(&json!("2026-12-25T04:33:04.123456-0530")), 1_798_192_984_123);
+        assert_eq!(
+            time(&json!("2026-12-25T04:33:04.123456-0530")),
+            1_798_192_984_123
+        );
         assert_eq!(time(&json!(42.0)), 42);
         assert_eq!(time(&json!("junk")), 0);
         assert_eq!(time(&json!("é2026-12")), 0);
     }
     #[test]
     fn data_urls() {
-        assert_eq!(data_url("data:image/png;base64,aGk="), Some(("image/png".into(), b"hi".to_vec())));
+        assert_eq!(
+            data_url("data:image/png;base64,aGk="),
+            Some(("image/png".into(), b"hi".to_vec()))
+        );
         assert_eq!(data_url("https://x"), None);
     }
 }

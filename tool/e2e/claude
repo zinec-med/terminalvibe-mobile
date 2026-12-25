@@ -40,6 +40,7 @@ def ask(name, given, tool):
         m = read()
         if m["type"] == "control_response": return m["response"].get("response") or {}
 
+PACE = float(os.environ.get("PACE", "0.3"))
 waiting, stopped = [], False
 def read():
     global stopped
@@ -79,6 +80,49 @@ while True:
         stopped = False
         log("user", {"role": "user", "content": [{"type": "text", "text": "[Request interrupted by user]"}]})
         done("Interrupted"); continue
+    elif "tour" in text:
+        # Some of everything, as a real one would do it.
+        here = os.getcwd()
+        said([{"type": "text", "text": "I'll look at how sessions expire today, then fix the refresh."}])
+        t = call("Grep", {"pattern": "refreshToken", "path": here}); time.sleep(PACE); result(t, "src/auth/session.ts\nsrc/api/client.ts")
+        t = call("Read", {"file_path": here + "/src/auth/session.ts"}); time.sleep(PACE); result(t, "export async function refresh() {\n  return fetch('/token')\n}")
+        said([{"type": "thinking", "thinking": "Two requests can refresh at the same time, and the second one gets a used token.\nThey should share one."}])
+        files = [("src/auth/session.ts", 1, [" export async function refresh() {", "-  return fetch('/token')", "+  // Whoever comes second waits for the first.", "+  running ??= fetch('/token').finally(() => (running = null))", "+  return running", " }"]),
+                 ("src/api/client.ts", 12, [" async function send(req: Request) {", "-  if (expired()) await refresh()", "+  if (expiresSoon(30)) await refresh()", "   return fetch(req)", " }"]),
+                 ("tests/session.test.ts", 1, ["+test('refreshes once', async () => {", "+  await Promise.all([refresh(), refresh()])", "+  expect(calls).toBe(1)", "+})"])]
+        for path, at, lines in files:
+            p = os.path.join(here, path); t = call("Edit", {"file_path": p, "old_string": "a", "new_string": "b"}); time.sleep(PACE)
+            old, new = [sum(l[0] != x for l in lines) for x in "+-"]
+            result(t, "The file has been updated.", {"filePath": p, "structuredPatch": [{"oldStart": at, "oldLines": old, "newStart": at, "newLines": new, "lines": lines}]})
+        t = call("Bash", {"command": "npm test -- session", "description": "Run the session tests"}); time.sleep(PACE * 3); result(t, "PASS tests/session.test.ts\n  refreshes once (12 ms)\n\nTests: 14 passed, 14 total")
+        said([{"type": "text", "text": """Sessions no longer drop when two requests refresh at once.
+
+### What was wrong
+
+`refresh()` in `src/auth/session.ts` ran once per request. The second call sent a token that the first had already used, so the server signed the user out.
+
+### What changed
+
+1. **One refresh at a time.** Later callers wait for the running one.
+2. **Earlier refresh.** `src/api/client.ts` now renews 30 seconds before the end.
+
+```ts
+export async function refresh() {
+  // Whoever comes second waits for the first.
+  running ??= fetch('/token').finally(() => (running = null))
+  return running
+}
+```
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 14 passed |
+| Two tabs, 1 hour | No sign-out |
+
+- [x] Tests for the shared refresh
+- [ ] The same fix in the admin app
+
+> The server still accepts a used token for 5 seconds. See [the notes](https://example.com/notes)."""}])
     elif "edit" in text:
         said([{"type": "thinking", "thinking": "The greeting is in main.rs.\nIt needs a name."}])
         t = call("Read", {"file_path": os.path.join(os.getcwd(), "main.rs")}); result(t, "fn main() {\n    println!(\"Hello\");\n}")

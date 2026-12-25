@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `act`, `answer`, `id`, `post`, `queue`, `terminal`, `workspace`
+// These functions are ignored because they are not marked as `pub`: `act`, `answer`, `id`, `post`, `queue`, `terminal`, `with`, `workspace`
 
 /// Forget what was kept of a desktop that is no longer paired.
 Future<void> forgetDesktop({required String cacheDir, required String id}) =>
@@ -190,9 +190,12 @@ abstract class Desktop implements RustOpaqueInterface {
 abstract class TerminalLink implements RustOpaqueInterface {
   void close();
 
+  /// Listened to once: that connects it.
+  Stream<TermEvent> events();
+
   void keys({required String text});
 
-  static Stream<TermEvent> open({
+  static TerminalLink open({
     required Desktop desktop,
     required String id,
     required int cols,

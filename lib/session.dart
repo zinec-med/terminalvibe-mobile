@@ -1,0 +1,121 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'src/rust/api/desktop.dart';
+import 'src/rust/api/types.dart';
+import 'store.dart';
+
+/// The link to one desktop, as the screens watch it.
+class Session extends ChangeNotifier {
+  Session(this.desktop, this.paired) {
+    status = desktop.status();
+    _subs = [
+      desktop.watchStatus().listen((s) {
+        status = s;
+        notifyListeners();
+      }),
+      desktop.watchThreads().listen((t) {
+        threads = t;
+        notifyListeners();
+      }),
+      desktop.watchAttention().listen(_attention.add),
+    ];
+  }
+  factory Session.of(Paired p, String cacheDir) => Session(
+    Desktop.connect(
+      id: p.id,
+      name: p.name,
+      urls: p.urls,
+      token: p.token,
+      cacheDir: cacheDir,
+    ),
+    p,
+  );
+
+  final Desktop desktop;
+  final Paired paired;
+  late final List<StreamSubscription<void>> _subs;
+  final _attention = StreamController<Attention>.broadcast();
+  final _open = <String, (ThreadStore, int)>{};
+
+  late LinkStatus status;
+  Threads? threads;
+
+  /// Has the thread's name in this moment, when the list has it.
+  ThreadRow? row(String id) =>
+      threads?.rows.where((r) => r.id == id).firstOrNull;
+
+  /// What was typed and not sent, by thread.
+  final drafts = <String, String>{};
+
+  Stream<Attention> get attention => _attention.stream;
+  bool get online => status.state == LinkState.online;
+
+  /// The same thread may be on the way back more than once: they share it.
+  ThreadStore open(String id) {
+    final had = _open[id];
+    final store = had?.$1 ?? ThreadStore(desktop, id);
+    _open[id] = (store, (had?.$2 ?? 0) + 1);
+    return store;
+  }
+
+  void leave(String id) {
+    final had = _open[id];
+    if (had == null) return;
+    if (had.$2 > 1) {
+      _open[id] = (had.$1, had.$2 - 1);
+    } else {
+      _open.remove(id);
+      had.$1.dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    for (final t in _open.values) {
+      t.$1.dispose();
+    }
+    _open.clear();
+    _attention.close();
+    desktop.close();
+    super.dispose();
+  }
+}
+
+/// A chat, kept up to date while it is open.
+class ThreadStore extends ChangeNotifier {
+  ThreadStore(this.desktop, this.id) {
+    _sub = desktop.watchThread(id: id).listen((u) {
+      gone = u.gone;
+      old = u.old;
+      if (!u.gone) {
+        head = u.head;
+        entries = [...entries.take(u.from), ...u.entries];
+      }
+      notifyListeners();
+    });
+  }
+  final Desktop desktop;
+  final String id;
+  late final StreamSubscription<void> _sub;
+
+  ThreadHead? head;
+  List<Entry> entries = const [];
+
+  /// From the last visit: the desktop hasn't answered yet.
+  bool old = false;
+
+  /// The desktop has no such thread any more.
+  bool gone = false;
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    desktop.unwatchThread(id: id);
+    super.dispose();
+  }
+}

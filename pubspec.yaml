@@ -8,20 +8,23 @@ environment:
 
 dependencies:
   app_links: ^7.2.2
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   flutter_local_notifications: ^23.2.0
-  flutter_markdown_plus: ^1.1.0
   flutter_rust_bridge: 2.13.0
   flutter_rust_bridge_hooks: 2.13.0
   flutter_secure_storage: ^11.2.0
   image_picker: ^1.2.4
+  local_auth: ^3.0.4
+  lucide_icons_flutter: ^4.0.5
   markdown: ^7.4.0
   material_ui: ^1.1.0
   mobile_scanner: ^7.5.1
   path_provider: ^2.1.7
   re_highlight: ^0.0.3
   share_plus: ^13.3.1
+  speech_to_text: ^7.5.0
   url_launcher: ^6.3.3
   webview_flutter: ^4.14.1
   xterm: ^4.0.0
@@ -33,3 +36,18 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/
+    - assets/agents/
+    - assets/fonts/LICENSE.txt
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/GeistSans.ttf
+        - asset: assets/fonts/GeistSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/GeistSans-Semibold.ttf
+          weight: 600
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/GeistMono.ttf

@@ -1,0 +1,77 @@
+name: CI
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER: 3.50.4
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: rust } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      # tests/desktop.rs needs a running desktop, see tool/e2e, and says that it was left out.
+      - run: cargo test
+
+  dart:
+    name: Dart
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib/*.dart lib/screens lib/widgets test tool hook
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - run: cd rust && (rustup show active-toolchain || rustup toolchain install)
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: android }
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: terminalvibe-android
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - run: cd rust && (rustup show active-toolchain || rustup toolchain install)
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: ios }
+      # Without a signature: that needs an Apple developer account.
+      - run: flutter build ios --release --no-codesign

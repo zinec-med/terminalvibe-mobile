@@ -39,11 +39,22 @@ pub fn parse(link: &str) -> Result<Pairing, String> {
 
 /// An address as the link uses it: scheme, host and port, nothing after. What is typed may leave out all but the host.
 pub fn address(typed: &str) -> Result<String, String> {
-    let bad = || format!("“{}” isn’t an address like 192.168.1.10:{PORT}", typed.trim());
+    let bad = || {
+        format!(
+            "“{}” isn’t an address like 192.168.1.10:{PORT}",
+            typed.trim()
+        )
+    };
     let t = typed.trim();
     let bare = !t.contains("://");
-    let u = Url::parse(&if bare { format!("http://{t}") } else { t.to_owned() }).map_err(|_| bad())?;
-    if !matches!(u.scheme(), "http" | "https") || !u.username().is_empty() || u.password().is_some() {
+    let u = Url::parse(&if bare {
+        format!("http://{t}")
+    } else {
+        t.to_owned()
+    })
+    .map_err(|_| bad())?;
+    if !matches!(u.scheme(), "http" | "https") || !u.username().is_empty() || u.password().is_some()
+    {
         return Err(bad());
     }
     let host = u.host_str().filter(|h| !h.is_empty()).ok_or_else(bad)?;
@@ -71,12 +82,27 @@ mod tests {
     #[test]
     fn codes() {
         let l = format!("terminalvibe://connect?url=http%3A%2F%2F192.168.1.10%3A7690&url=http%3A%2F%2F10.0.0.2%3A7690&token={KEY}");
-        assert_eq!(parse(&l).unwrap(), Pairing { urls: vec!["http://192.168.1.10:7690".into(), "http://10.0.0.2:7690".into()], token: KEY.into() });
+        assert_eq!(
+            parse(&l).unwrap(),
+            Pairing {
+                urls: vec![
+                    "http://192.168.1.10:7690".into(),
+                    "http://10.0.0.2:7690".into()
+                ],
+                token: KEY.into()
+            }
+        );
         assert!(parse("https://example.com").is_err());
         assert!(parse("terminalvibe://connect?url=http%3A%2F%2F1.2.3.4").is_err());
         assert!(parse(&format!("terminalvibe://connect?token={KEY}")).is_err());
-        assert!(parse(&format!("terminalvibe://connect?url=file%3A%2F%2F%2Fetc&token={KEY}")).is_err());
-        assert!(parse(&format!("terminalvibe://other?url=http%3A%2F%2F1.2.3.4&token={KEY}")).is_err());
+        assert!(parse(&format!(
+            "terminalvibe://connect?url=file%3A%2F%2F%2Fetc&token={KEY}"
+        ))
+        .is_err());
+        assert!(parse(&format!(
+            "terminalvibe://other?url=http%3A%2F%2F1.2.3.4&token={KEY}"
+        ))
+        .is_err());
     }
     #[test]
     fn addresses() {
