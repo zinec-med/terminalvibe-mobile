@@ -23,9 +23,8 @@ class Reach {
   final String os;
 
   /// Whether this desktop knows it: they needn't be of the same age.
-  bool knows(String what) => what.contains(':')
-      ? _run.contains(what)
-      : _window.contains(what);
+  bool knows(String what) =>
+      what.contains(':') ? _run.contains(what) : _window.contains(what);
 
   /// One of the window's own things: its tabs, menus, settings.
   Future<dynamic> ask(String what, [List<Object?> args = const []]) async =>

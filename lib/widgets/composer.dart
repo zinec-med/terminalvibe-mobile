@@ -578,7 +578,7 @@ class ComposerState extends State<Composer> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (h != null) ...[
-              AgentIcon(h.agent, size: 16),
+              AgentIcon(h.picks.harness, size: 16),
               const SizedBox(width: 7),
             ],
             Flexible(

@@ -55,7 +55,13 @@ class Session extends ChangeNotifier {
   Future<void> _look() async {
     try {
       final r = await Reach.of(desktop);
+      // What was copied before is none of the phone's.
+      final v = r == null ? null : await r.ask('state') as Json;
       if (_over) return;
+      copied = switch (v?['copied']) {
+        {'n': final int n} => n,
+        _ => 0,
+      };
       reach = r;
       notifyListeners();
     } on LinkError {
@@ -64,6 +70,9 @@ class Session extends ChangeNotifier {
   }
 
   bool _over = false;
+
+  /// Which of the things copied on the desktop is on the phone already.
+  int copied = 0;
 
   /// Has the thread's name in this moment, when the list has it.
   ThreadRow? row(String id) =>

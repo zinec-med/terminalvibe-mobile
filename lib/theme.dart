@@ -135,6 +135,12 @@ class Tones extends ThemeExtension<Tones> {
   Color get said =>
       Color.alphaBlend(accent.withValues(alpha: dark ? 0.17 : 0.13), back);
 
+  /// A tile on a sheet, and what stands out on such a tile.
+  Color get tile =>
+      Color.alphaBlend(text.withValues(alpha: dark ? 0.055 : 0.04), surface);
+  Color get raise =>
+      dark ? Color.alphaBlend(text.withValues(alpha: 0.1), tile) : surface;
+
   /// What is written on the accent.
   Color get onAccent => dark ? const Color(0xFF0D1017) : Colors.white;
   Color soft(Color c) => Color.alphaBlend(c.withValues(alpha: 0.14), back);

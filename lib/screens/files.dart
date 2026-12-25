@@ -58,9 +58,15 @@ class FileScreen extends StatefulWidget {
     required this.thread,
     required this.path,
     this.onMention,
+    this.load,
+    this.actions = const [],
   });
   final Session session;
   final String thread, path;
+
+  /// Where it comes from, when it isn't a file of the thread's folder.
+  final Future<FileView> Function()? load;
+  final List<(IconData, String, VoidCallback)> actions;
   final void Function(String path)? onMention;
   @override
   State<FileScreen> createState() => _FileScreenState();
@@ -74,6 +80,7 @@ class _FileScreenState extends State<FileScreen> {
   Tones? _for;
 
   Future<FileView> _load() =>
+      widget.load?.call() ??
       widget.session.desktop.file(thread: widget.thread, name: widget.path);
 
   @override
@@ -132,6 +139,7 @@ class _FileScreenState extends State<FileScreen> {
                       () => copy(context, f!.path),
                     ),
                     (LucideIcons.share, 'Share', () => share(context, text)),
+                    ...widget.actions,
                   ]),
                 ),
               ),

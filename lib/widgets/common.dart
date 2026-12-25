@@ -947,20 +947,32 @@ Future<void> showActions(
 // ── Signs ──
 
 class AgentIcon extends StatelessWidget {
-  const AgentIcon(this.name, {super.key, this.size = 20});
+  const AgentIcon(
+    this.name, {
+    super.key,
+    this.size = 20,
+    this.or = LucideIcons.bot,
+  });
 
   /// The agent's program: `claude`, `codex`…
   final String name;
   final double size;
+
+  /// For one without a logo.
+  final IconData or;
+
+  /// The logos with colours of their own; the others are drawn in the text's.
+  static const _own = {'claude', 'gemini', 'qwen'};
   @override
   Widget build(BuildContext context) {
-    final other = Icon(LucideIcons.bot, size: size, color: context.tones.muted);
+    final other = Icon(or, size: size, color: context.tones.muted);
     return name.isEmpty
         ? other
         : Image.asset(
-            'assets/agents/$name.png',
+            'assets/agents/${name == 'antigravity' ? 'agy' : name}.png',
             width: size,
             height: size,
+            color: _own.contains(name) ? null : context.tones.text,
             filterQuality: FilterQuality.medium,
             errorBuilder: (_, _, _) => other,
           );

@@ -130,7 +130,14 @@ Future<void> _do(LiveWidgetController at, Store store, HttpRequest r) async {
     case '/hold':
       await at.longPressAt(point());
     case '/type':
-      final e = at.state<EditableTextState>(find.byType(EditableText).last);
+      // The one with the cursor, or the last that came.
+      final all = at
+          .stateList<EditableTextState>(find.byType(EditableText))
+          .toList();
+      final e = all.lastWhere(
+        (e) => e.widget.focusNode.hasFocus,
+        orElse: () => all.last,
+      );
       e.userUpdateTextEditingValue(
         TextEditingValue(
           text: q['value']!,

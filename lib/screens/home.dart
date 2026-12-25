@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../desk/hub.dart';
+import '../desk/spaces.dart' show newOnDesktop;
 import '../session.dart';
 import '../src/rust/api/types.dart';
 import '../theme.dart';
@@ -70,6 +72,7 @@ class _ListsState extends State<_Lists> {
             children: [
               ThreadsPage(session: s),
               TerminalsPage(session: s, shown: _at == 1),
+              HubPage(session: s, shown: _at == 2),
             ],
           ),
           // What scrolls goes under it.
@@ -99,14 +102,18 @@ class _ListsState extends State<_Lists> {
               listenable: s,
               builder: (context, _) => _Dock(
                 at: _at,
+                // An older desktop can only be talked to in chats and terminals.
+                far: s.reach != null || _at == 2,
                 asks: s.threads?.rows.where((r) => r.asks).length ?? 0,
                 onChange: (i) {
                   Scope.of(context).listShown = i == 0;
                   setState(() => _at = i);
                 },
-                onNew: () => _at == 0
-                    ? Scope.of(context).openNew()
-                    : newTerminal(context, s),
+                onNew: () => switch (_at) {
+                  0 => Scope.of(context).openNew(),
+                  1 => newTerminal(context, s),
+                  _ => s.reach == null ? null : newOnDesktop(context, s),
+                },
               ),
             ),
           ),
@@ -119,11 +126,13 @@ class _ListsState extends State<_Lists> {
 class _Dock extends StatelessWidget {
   const _Dock({
     required this.at,
+    required this.far,
     required this.asks,
     required this.onChange,
     required this.onNew,
   });
   final int at, asks;
+  final bool far;
   final ValueChanged<int> onChange;
   final VoidCallback onNew;
   @override
@@ -138,60 +147,76 @@ class _Dock extends StatelessWidget {
               height: 56,
               padding: const EdgeInsets.all(4),
               decoration: raised(t, 22, lift: 1.2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (i, (icon, label)) in const [
-                    (LucideIcons.messagesSquare, 'Threads'),
-                    (LucideIcons.squareTerminal, 'Terminals'),
-                  ].indexed)
-                    Tap(
-                      label: label,
-                      onTap: () => onChange(i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOut,
-                        height: 48,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        decoration: ShapeDecoration(
-                          color: i == at
-                              ? t.hover
-                              : t.hover.withValues(alpha: 0),
-                          shape: squircle(18),
-                        ),
-                        child: Row(
-                          children: [
-                            Badge(
-                              isLabelVisible: i == 0 && asks > 0,
-                              smallSize: 8,
-                              backgroundColor: t.warn,
-                              child: Icon(
-                                icon,
-                                size: 19,
-                                color: i == at ? t.text : t.muted,
+              // While one name goes and another comes, both need room.
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (i, (icon, label)) in [
+                      (LucideIcons.messagesSquare, 'Threads'),
+                      (LucideIcons.squareTerminal, 'Terminals'),
+                      if (far) (LucideIcons.monitor, 'Desktop'),
+                    ].indexed)
+                      Tap(
+                        label: label,
+                        onTap: () => onChange(i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          decoration: ShapeDecoration(
+                            color: i == at
+                                ? t.hover
+                                : t.hover.withValues(alpha: 0),
+                            shape: squircle(18),
+                          ),
+                          child: Row(
+                            children: [
+                              Badge(
+                                isLabelVisible: i == 0 && asks > 0,
+                                smallSize: 8,
+                                backgroundColor: t.warn,
+                                child: Icon(
+                                  icon,
+                                  size: 19,
+                                  color: i == at ? t.text : t.muted,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 9),
-                            Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w500,
-                                color: i == at ? t.text : t.muted,
+                              // Three names don't fit beside each other.
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                                child: far && i != at
+                                    ? const SizedBox()
+                                    : Padding(
+                                        padding: const EdgeInsets.only(left: 9),
+                                        child: Text(
+                                          label,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: i == at ? t.text : t.muted,
+                                          ),
+                                        ),
+                                      ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(width: 12),
         Tap(
-          label: at == 0 ? 'New thread' : 'New terminal',
+          label: const ['New thread', 'New terminal', 'New on the desktop'][at],
           scale: 0.92,
           onTap: onNew,
           child: Container(
