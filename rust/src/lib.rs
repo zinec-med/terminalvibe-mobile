@@ -7,6 +7,7 @@
 //! - [`chat`]: a thread's history as entries of a chat
 //! - [`term`]: a terminal's live stream and its keys
 //! - [`glass`]: the desktop's window, as pictures of what changed
+//! - [`picture`]: the projects' logos, as something Flutter can show
 //! - [`api`]: what Dart sees
 pub mod api;
 pub mod cache;
@@ -18,5 +19,6 @@ pub mod glass;
 pub mod json;
 pub mod link;
 pub mod pair;
+pub mod picture;
 pub mod sync;
 pub mod term;

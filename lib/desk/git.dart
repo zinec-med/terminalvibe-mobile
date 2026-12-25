@@ -20,14 +20,7 @@ Future<List<(String, String)>> projects(Session s) async {
     if (c.isNotEmpty) seen.putIfAbsent(c, () => '${w['label']}');
   }
 
-  final all = [
-    ...rows(v['pinned']),
-    for (final e in rows(v['list']))
-      if (e['workspace'] is Json)
-        e['workspace'] as Json
-      else
-        ...rows(e['workspaces']),
-  ];
+  final all = spacesOf(v);
   // The one that is open comes first.
   for (final w in all) {
     if (w['id'] == v['active']) add(w);

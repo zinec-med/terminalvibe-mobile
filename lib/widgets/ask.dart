@@ -107,7 +107,7 @@ class _AskCardState extends State<AskCard> {
         children: [
           if (widget.header != null) ...[
             widget.header!,
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
           ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

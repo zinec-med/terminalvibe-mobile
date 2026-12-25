@@ -253,6 +253,15 @@ String folderName(String path) => path
     .split(RegExp(r'[/\\]'))
     .lastWhere((p) => p.isNotEmpty, orElse: () => path);
 
+/// How the desktop calls the folder of a thread that has none.
+const noProject = 'No project';
+
+/// A project by its folder. A thread without one works in a folder of its own, with a number for a name.
+String projectName(String path) =>
+    RegExp(r'[/\\]\.terminalvibe[/\\]scratch[/\\][^/\\]+[/\\]?$').hasMatch(path)
+    ? noProject
+    : folderName(path);
+
 /// The end of a long path says the most.
 String shortPath(String path) {
   final p = path.split(RegExp(r'[/\\]')).where((s) => s.isNotEmpty).toList();
@@ -649,22 +658,26 @@ class Group extends StatelessWidget {
       margin: margin ?? const EdgeInsets.symmetric(horizontal: 16),
       clipBehavior: Clip.antiAlias,
       decoration: raised(t, 24, color: color, lift: 0.4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, c) in children.indexed) ...[
-            if (i > 0)
-              Divider(
-                indent: switch (c) {
-                  Line(icon: null, leading: null, :final inset) => inset,
-                  Line() => 52,
-                  _ => 18,
-                },
-                color: t.line,
-              ),
-            c,
+      // What a finger lights up lies on the card, not behind it on the page.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in children.indexed) ...[
+              if (i > 0)
+                Divider(
+                  indent: switch (c) {
+                    Line(icon: null, leading: null, :final inset) => inset,
+                    Line() => 52,
+                    _ => 18,
+                  },
+                  color: t.line,
+                ),
+              c,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -962,20 +975,72 @@ class AgentIcon extends StatelessWidget {
   final IconData or;
 
   /// The logos with colours of their own; the others are drawn in the text's.
-  static const _own = {'claude', 'gemini', 'qwen'};
+  static const _own = {'claude', 'gemini', 'qwen', 'agy', 'amp', 'aider'};
+
+  /// The same agent under another name: the desktop's own, or the ACP Registry's.
+  static const _same = {
+    'antigravity': 'agy',
+    'antigravity-acp': 'agy',
+    'amp-acp': 'amp',
+    'claude-acp': 'claude',
+    'codex-acp': 'codex',
+    'cursor': 'cursor-agent',
+    'github-copilot-cli': 'copilot',
+    'qwen-code': 'qwen',
+  };
+
+  /// Under which name an agent's picture is kept in `assets/agents`.
+  static String logo(String name) => _same[name] ?? name;
   @override
   Widget build(BuildContext context) {
+    final name = logo(this.name);
     final other = Icon(or, size: size, color: context.tones.muted);
     return name.isEmpty
         ? other
         : Image.asset(
-            'assets/agents/${name == 'antigravity' ? 'agy' : name}.png',
+            'assets/agents/$name.png',
             width: size,
             height: size,
             color: _own.contains(name) ? null : context.tones.text,
             filterQuality: FilterQuality.medium,
             errorBuilder: (_, _, _) => other,
           );
+  }
+}
+
+/// All agents that worked in a thread, small and beside each other.
+class AgentIcons extends StatelessWidget {
+  const AgentIcons(this.names, {super.key, this.size = 14});
+  final List<String> names;
+  final double size;
+
+  /// More than these are only counted.
+  static const most = 5;
+  @override
+  Widget build(BuildContext context) {
+    final more = names.length - most;
+    return Semantics(
+      label: names.join(', '),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, n) in names.take(most).indexed)
+            Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
+              child: AgentIcon(n, size: size),
+            ),
+          if (more > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Text(
+                '+$more',
+                style: TextStyle(fontSize: 12, color: context.tones.dim),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1130,7 +1195,7 @@ class LinkBar extends StatelessWidget {
         child: text.isEmpty
             ? const SizedBox(width: double.infinity)
             : Container(
-                margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
                 constraints: const BoxConstraints(minHeight: 48),
                 decoration: ShapeDecoration(

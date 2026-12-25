@@ -32,6 +32,9 @@ class _HubPageState extends State<HubPage> {
   /// What each line of the index says about the desktop as it is now.
   String _git = '', _tasks = '', _spent = '', _snippets = '';
   int _changed = 0;
+
+  /// The folder whose branch is shown. None: it wasn't asked for yet.
+  String? _asked;
   Session get s => widget.session;
 
   @override
@@ -72,25 +75,28 @@ class _HubPageState extends State<HubPage> {
 
     await Future.wait([
       get(() async => _state = await far.ask('state') as Json),
-      get(() async => _tree = await far.ask('tree') as Json),
+      // The branch is that of the folder it tells of.
+      get(() async {
+        _tree = await far.ask('tree') as Json;
+        final d = _folder;
+        if (turn % 4 != 0 && d == _asked) return;
+        _asked = d;
+        if (d.isEmpty) {
+          _git = '';
+          _changed = 0;
+          return;
+        }
+        final b = await far.run('git:branch', [d]);
+        final c = await far.run('git:status', [d]);
+        _git = b is String ? b : '';
+        _changed = c is Json ? c.length : 0;
+      }),
       get(() async {
         final v = await far.run('tasks:list') as Json;
         final n = rows(v['tasks']).length;
         final cpu = ((v['system'] as Json?)?['cpu'] ?? 0) as num;
         _tasks = '${n == 0 ? 'none' : '$n running'}  ${cpu.round()}% cpu';
       }),
-      if (turn % 4 == 0)
-        get(() async {
-          final d = _folder;
-          if (d.isEmpty) {
-            _git = '';
-            return;
-          }
-          final b = await far.run('git:branch', [d]);
-          final c = await far.run('git:status', [d]);
-          _git = b is String ? b : '';
-          _changed = c is Json ? c.length : 0;
-        }),
       // These cost the desktop some reading: once per visit is enough.
       if (turn == 0) ...[
         get(() async {
@@ -109,14 +115,7 @@ class _HubPageState extends State<HubPage> {
     ]);
   }
 
-  List<Json> get _spaces => [
-    ...rows(_tree['pinned']),
-    for (final e in rows(_tree['list']))
-      if (e['workspace'] is Json)
-        e['workspace'] as Json
-      else
-        ...rows(e['workspaces']),
-  ];
+  List<Json> get _spaces => spacesOf(_tree);
   Json? get _here => _spaces.where((w) => w['on'] == true).firstOrNull;
 
   /// Where one works now: the workspace's folder, or the open tab's.
@@ -221,72 +220,102 @@ class _HubPageState extends State<HubPage> {
               ),
             const SizedBox(height: 14),
             if (waits > 0)
-              IndexLine(
-                'Secrets',
-                waits == 1 ? 'an agent asks' : '$waits asked for',
-                ink: t.warn,
-                onTap: () => _go(SecretsScreen(session: s)),
-              ),
-            IndexLine(
-              'Workspaces',
-              spaces.map((w) => w['label']).join(', '),
-              onTap: () => _go(SpacesScreen(session: s)),
-            ),
-            IndexLine(
-              'Files',
-              _folder.isEmpty ? '~' : base(_folder),
-              onTap: () => _go(
-                FolderScreen(
-                  session: s,
-                  path: _folder.isEmpty ? null : _folder,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                child: _Button(
+                  icon: LucideIcons.keyRound,
+                  name: 'Secrets',
+                  now: waits == 1 ? 'an agent asks' : '$waits asked for',
+                  ink: t.warn,
+                  onTap: () => _go(SecretsScreen(session: s)),
                 ),
               ),
-            ),
-            IndexLine(
-              'Browser',
-              pages.isEmpty ? '' : pages.map((x) => x['label']).join(', '),
-              onTap: _browse,
-            ),
-            IndexLine(
-              'Git',
-              _git,
-              extra: _changed == 0 ? '' : '±$_changed',
-              onTap: () => _go(
-                GitScreen(session: s, dir: _folder.isEmpty ? null : _folder),
+            _Pairs([
+              _Door(
+                icon: LucideIcons.layoutGrid,
+                name: 'Workspaces',
+                now: [
+                  if (here != null) '${here['label']}',
+                  if (spaces.length > 1) '+${spaces.length - 1}',
+                ].join('  '),
+                onTap: () => _go(SpacesScreen(session: s)),
               ),
-            ),
-            IndexLine(
-              'Pull requests',
-              '',
-              onTap: () => _go(PullsScreen(session: s)),
-            ),
-            IndexLine(
-              'Tasks',
-              _tasks,
-              onTap: () => _go(TasksScreen(session: s)),
-            ),
-            IndexLine(
-              'Usage',
-              _spent,
-              onTap: () => _go(UsageScreen(session: s)),
-            ),
-            IndexLine(
-              'Snippets',
-              _snippets,
-              last: true,
-              onTap: () => _go(SnippetsScreen(session: s)),
-            ),
-            const SizedBox(height: 26),
-            _Words([
-              ('Agents', () => _go(AgentsScreen(session: s))),
-              ('Skills', () => _go(SkillsScreen(session: s))),
-              ('SSH hosts', () => _go(HostsScreen(session: s))),
-              if (waits == 0) ('Secrets', () => _go(SecretsScreen(session: s))),
-              ('Profiles', () => _go(ProfilesScreen(session: s))),
-              ('Themes', () => _go(ThemesScreen(session: s))),
-              ('History', () => _go(HistoryScreen(session: s))),
-              ('Shortcuts', () => _go(CommandsScreen(session: s))),
-              ('All settings', () => _go(OptionsScreen(session: s))),
+              _Door(
+                icon: LucideIcons.folder,
+                name: 'Files',
+                now: _folder.isEmpty ? '~' : base(_folder),
+                onTap: () => _go(
+                  FolderScreen(
+                    session: s,
+                    path: _folder.isEmpty ? null : _folder,
+                  ),
+                ),
+              ),
+              _Door(
+                icon: LucideIcons.globe,
+                name: 'Browser',
+                now: pages.isEmpty
+                    ? 'no open pages'
+                    : pages.map((x) => x['label']).join(', '),
+                onTap: _browse,
+              ),
+              _Door(
+                icon: LucideIcons.gitBranch,
+                name: 'Git',
+                now: _git.isNotEmpty
+                    ? _git
+                    : _asked == null
+                    ? ''
+                    : 'no repository here',
+                extra: _changed == 0 ? '' : '±$_changed',
+                onTap: () => _go(
+                  GitScreen(session: s, dir: _folder.isEmpty ? null : _folder),
+                ),
+              ),
+              _Door(
+                icon: LucideIcons.gitPullRequest,
+                name: 'Pull requests',
+                now: 'on GitHub',
+                onTap: () => _go(PullsScreen(session: s)),
+              ),
+              _Door(
+                icon: LucideIcons.activity,
+                name: 'Tasks',
+                now: _tasks,
+                onTap: () => _go(TasksScreen(session: s)),
+              ),
+              _Door(
+                icon: LucideIcons.chartNoAxesColumn,
+                name: 'Usage',
+                now: _spent,
+                onTap: () => _go(UsageScreen(session: s)),
+              ),
+              _Door(
+                icon: LucideIcons.squareCode,
+                name: 'Snippets',
+                now: _snippets.isEmpty ? 'none yet' : '$_snippets saved',
+                onTap: () => _go(SnippetsScreen(session: s)),
+              ),
+            ]),
+            const SizedBox(height: 22),
+            _Pairs([
+              for (final (icon, name, page) in <(IconData, String, Widget)>[
+                (LucideIcons.bot, 'Agents', AgentsScreen(session: s)),
+                (LucideIcons.wandSparkles, 'Skills', SkillsScreen(session: s)),
+                (LucideIcons.server, 'SSH hosts', HostsScreen(session: s)),
+                if (waits == 0)
+                  (LucideIcons.keyRound, 'Secrets', SecretsScreen(session: s)),
+                (LucideIcons.users, 'Profiles', ProfilesScreen(session: s)),
+                (LucideIcons.palette, 'Themes', ThemesScreen(session: s)),
+                (LucideIcons.history, 'History', HistoryScreen(session: s)),
+                (LucideIcons.keyboard, 'Shortcuts', CommandsScreen(session: s)),
+                (
+                  LucideIcons.slidersHorizontal,
+                  'All settings',
+                  OptionsScreen(session: s),
+                ),
+              ])
+                _Button(icon: icon, name: name, onTap: () => _go(page)),
             ]),
           ],
         );
@@ -389,37 +418,147 @@ class _StripState extends State<_Strip> {
   }
 }
 
-/// What is seldom needed: only its names, in two columns.
-class _Words extends StatelessWidget {
-  const _Words(this.l);
-  final List<(String, VoidCallback)> l;
+/// Buttons in two columns; one that is left over gets the whole width.
+class _Pairs extends StatelessWidget {
+  const _Pairs(this.l);
+  final List<Widget> l;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 22),
-    child: LayoutBuilder(
-      builder: (_, box) => Wrap(
-        children: [
-          for (final (name, go) in l)
-            Tap(
-              onTap: go,
-              child: Container(
-                width: box.maxWidth / 2,
-                height: 44,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 16,
-                    letterSpacing: -0.2,
-                    color: context.tones.muted,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Column(
+      spacing: 10,
+      children: [
+        for (var i = 0; i < l.length; i += 2)
+          // The two are as high as the higher one, however large the letters are.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                Expanded(child: l[i]),
+                if (i + 1 < l.length) Expanded(child: l[i + 1]),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The way to a part of the desktop, and what is going on there.
+class _Door extends StatelessWidget {
+  const _Door({
+    required this.icon,
+    required this.name,
+    required this.now,
+    this.extra = '',
+    required this.onTap,
+  });
+  final IconData icon;
+  final String name, now, extra;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tones;
+    return Tap(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 13),
+        decoration: raised(t, 22, lift: 0.3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 21, color: t.text),
+                const Spacer(),
+                if (extra.isEmpty)
+                  Icon(LucideIcons.chevronRight, size: 17, color: t.dim)
+                else
+                  Text(
+                    extra,
+                    style: mono.copyWith(fontSize: 12.5, color: t.warn),
                   ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                letterSpacing: -0.2,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              now,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: mono.copyWith(fontSize: 12, color: t.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What is seldom needed: lower, with its name beside the icon.
+class _Button extends StatelessWidget {
+  const _Button({
+    required this.icon,
+    required this.name,
+    this.now = '',
+    this.ink,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String name, now;
+  final Color? ink;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tones;
+    return Tap(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: raised(
+          t,
+          18,
+          color: ink?.withValues(alpha: 0.14),
+          lift: ink == null ? 0.3 : 0,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: ink ?? t.muted),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15,
+                  letterSpacing: -0.1,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-        ],
+            if (now.isNotEmpty) ...[
+              Text(now, style: mono.copyWith(fontSize: 12.5, color: ink)),
+              const SizedBox(width: 6),
+              Icon(LucideIcons.chevronRight, size: 17, color: ink),
+            ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The browser tabs that are open, and an address for another.
@@ -476,14 +615,7 @@ class _BrowserState extends State<_Browser> {
         load: () async => await widget.session.far.ask('tree') as Json,
         builder: (context, v, _) {
           final l = <(Json, Json)>[
-            for (final w in [
-              ...rows(v['pinned']),
-              for (final e in rows(v['list']))
-                if (e['workspace'] is Json)
-                  e['workspace'] as Json
-                else
-                  ...rows(e['workspaces']),
-            ])
+            for (final w in spacesOf(v))
               for (final g in rows(w['groups']))
                 for (final t in rows(g['tabs']))
                   if (t['kind'] == 'web') (w, t),

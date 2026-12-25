@@ -371,6 +371,15 @@ fn news<'a>(old: &[ThreadRow], new: &'a [ThreadRow]) -> Vec<(AttentionKind, &'a 
         })
         .collect()
 }
+/// An older desktop only tells of the last one.
+fn agents(r: &Value) -> Vec<String> {
+    let all = list(&r["harnesses"]).iter().filter_map(|h| h.as_str());
+    let mut l: Vec<String> = all.map(str::to_owned).collect();
+    if l.is_empty() {
+        l.extend(some(r, "bin"));
+    }
+    l
+}
 pub fn rows(v: &Value) -> Vec<ThreadRow> {
     list(v)
         .iter()
@@ -386,6 +395,7 @@ pub fn rows(v: &Value) -> Vec<ThreadRow> {
             since: int(&r["since"]),
             harness: text(r, "harness"),
             icon: text(r, "bin"),
+            agents: agents(r),
             model: text(r, "model"),
             pinned: yes(&r["pinned"]),
             open: yes(&r["open"]),
@@ -446,6 +456,16 @@ mod tests {
                 (AttentionKind::Asks, "f")
             ]
         );
+    }
+    #[test]
+    fn all_agents_of_a_thread() {
+        let l = rows(&json!([
+            { "id": "a", "bin": "agy", "harnesses": ["antigravity", "kilo"] },
+            { "id": "b", "bin": "codex" },
+            { "id": "c" }
+        ]));
+        let l: Vec<_> = l.into_iter().map(|r| r.agents.join(" ")).collect();
+        assert_eq!(l, ["antigravity kilo", "codex", ""]);
     }
     #[test]
     fn a_ring_ends_a_wait() {

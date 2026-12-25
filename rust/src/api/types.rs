@@ -58,6 +58,8 @@ pub struct ThreadRow {
     pub since: i64,
     pub harness: String,
     pub icon: String,
+    /** All that worked in it, the newest first. */
+    pub agents: Vec<String>,
     pub model: String,
     pub pinned: bool,
     pub open: bool,

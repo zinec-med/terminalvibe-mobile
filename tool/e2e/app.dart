@@ -77,7 +77,13 @@ class _Phone extends StatelessWidget {
     final m = MediaQueryData.fromView(View.of(context));
     const edge = EdgeInsets.only(top: 50, bottom: 24);
     return MediaQuery(
-      data: m.copyWith(padding: edge, viewPadding: edge),
+      data: m.copyWith(
+        padding: edge,
+        viewPadding: edge,
+        textScaler: TextScaler.linear(
+          double.parse(Platform.environment['TV_E2E_TEXT'] ?? '1'),
+        ),
+      ),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Stack(

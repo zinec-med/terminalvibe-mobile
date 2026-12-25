@@ -127,14 +127,7 @@ class _SpacesScreenState extends State<SpacesScreen> {
     load: () async => await s.far.ask('tree') as Json,
     builder: (context, v, again) {
       final pinned = rows(v['pinned']), l = rows(v['list']);
-      final spaces = [
-        ...pinned,
-        for (final e in l)
-          if (e['workspace'] is Json)
-            e['workspace'] as Json
-          else
-            ...rows(e['workspaces']),
-      ];
+      final spaces = spacesOf(v);
       return DeskPage(
         title: 'Workspaces',
         subtitle: '${spaces.length} on ${s.name}',
@@ -151,14 +144,10 @@ class _SpacesScreenState extends State<SpacesScreen> {
         children: [
           if (pinned.isNotEmpty) ...[
             const SectionTitle('Pinned'),
-            for (final w in pinned) _space(w, spaces),
+            for (final e in pinned) ..._entry(e, spaces),
             if (l.isNotEmpty) const SectionTitle('All'),
           ],
-          for (final e in l)
-            if (e['workspace'] is Json)
-              _space(e['workspace'] as Json, spaces)
-            else
-              ..._folder(e, spaces),
+          for (final e in l) ..._entry(e, spaces),
           if (spaces.isEmpty)
             Blank(
               title: 'No workspace yet',
@@ -171,6 +160,10 @@ class _SpacesScreenState extends State<SpacesScreen> {
       );
     },
   );
+
+  List<Widget> _entry(Json e, List<Json> all) => e['workspace'] is Json
+      ? [_space(e['workspace'] as Json, all)]
+      : _folder(e, all);
 
   List<Widget> _folder(Json e, List<Json> all) {
     final t = context.tones, f = e['folder'] as Json, id = '${f['id']}';

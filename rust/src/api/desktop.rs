@@ -364,13 +364,7 @@ impl Desktop {
         Ok(v["src"]
             .as_str()
             .and_then(data_url)
-            .filter(|p| {
-                matches!(
-                    &*p.0,
-                    "image/png" | "image/jpeg" | "image/webp" | "image/gif"
-                )
-            })
-            .map(|p| p.1))
+            .and_then(|p| crate::picture::shown(&p.0, p.1)))
     }
     /// The agents a thread can use. Models come with one agent's name only: finding them out takes the desktop a while.
     pub fn agents(

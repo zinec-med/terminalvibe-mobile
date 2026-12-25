@@ -3,7 +3,7 @@
 Your [TerminalVibe](https://github.com/zinec-med/terminalvibe-rs) desktop in your pocket, on Android and iOS: follow what the agents do, answer their questions, review their changes, start new work and use your terminals. The app is Flutter; what talks to the desktop is Rust.
 
 <p>
-<img src="docs/desktop.png" width="19%" alt="The desktop: its window live, and everything in it by name">
+<img src="docs/desktop.png" width="19%" alt="The desktop: its window live, and a button for everything in it">
 <img src="docs/threads.png" width="19%" alt="The list: questions that can be answered right there, live work, recent threads">
 <img src="docs/chat.png" width="19%" alt="A thread">
 <img src="docs/review.png" width="19%" alt="Reviewing changes, with a remark on a line">
@@ -21,7 +21,7 @@ Both have to be in the same network, or in the same VPN such as Tailscale. There
 
 | | |
 | --- | --- |
-| **Threads** | Grouped by what they need: questions first (answer them in the list), then work in progress, live, then the rest. Filter by project, search, pin, settle, rename, delete, several at once |
+| **Threads** | Each with its project’s logo and the agents that worked in it. Grouped by what they need: questions first (answer them in the list), then work in progress, live, then the rest. Filter by project, search, pin, settle, rename, delete, several at once |
 | **Chat** | Streams as it is written: Markdown, tables, highlighted code, steps, subagents, live blocks. Photos, `@` files, `/` commands, `$` skills, dictation, reading aloud |
 | **While it works** | Steer, queue, send later, stop, continue. Approve or deny; answer with choices or in your own words |
 | **Settings of a thread** | Agent, model, effort and access |

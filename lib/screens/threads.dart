@@ -10,6 +10,15 @@ import '../widgets/common.dart';
 import '../widgets/steps.dart';
 import 'pair.dart';
 
+/// The threads' projects, name and folder, the ones used last first.
+List<(String, String)> projectsOf(List<ThreadRow> l) {
+  final seen = <String, String>{};
+  for (final r in l) {
+    if (r.folder.isNotEmpty) seen.putIfAbsent(r.folder, () => r.cwd);
+  }
+  return [for (final e in seen.entries) (e.key, e.value)];
+}
+
 class ThreadsPage extends StatefulWidget {
   const ThreadsPage({super.key, required this.session});
   final Session session;
@@ -117,7 +126,7 @@ class _ThreadsPageState extends State<ThreadsPage> {
               ],
             ),
           ),
-          if (folders.length > 1) _folders(folders),
+          if (folders.length > 1) _folders(all.rows),
           if (asks.isNotEmpty) ...[
             SectionTitle('Needs you', color: t.warn),
             for (final r in asks) _Asking(key: Key(r.id), session: s, row: r),
@@ -167,17 +176,29 @@ class _ThreadsPageState extends State<ThreadsPage> {
     );
   }
 
-  Widget _folders(Set<String> l) => SizedBox(
+  Widget _folders(List<ThreadRow> l) => SizedBox(
     height: 44,
     child: ListView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
       children: [
-        for (final f in <String?>[null, ...l])
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Pill(
+            label: 'All',
+            on: _folder == null,
+            onTap: () => setState(() => _folder = null),
+          ),
+        ),
+        for (final (f, cwd) in projectsOf(l))
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Pill(
-              label: f ?? 'All',
+              icon: f == noProject ? LucideIcons.messageSquare : null,
+              leading: f == noProject
+                  ? null
+                  : ProjectIcon(session: widget.session, path: cwd, size: 17),
+              label: f,
               on: _folder == f,
               onTap: () => setState(() => _folder = f),
             ),
@@ -214,6 +235,7 @@ class _ThreadsPageState extends State<ThreadsPage> {
   Widget _tile(ThreadRow r) {
     final app = Scope.of(context), l = _chosen;
     final tile = ThreadTile(
+      session: widget.session,
       row: r,
       chosen: l?.contains(r.id),
       shown: app.wide && app.beside.value?.id == r.id,
@@ -326,17 +348,26 @@ class _Asking extends StatelessWidget {
       onTap: open,
       child: Row(
         children: [
-          AgentIcon(row.icon, size: 20),
-          const SizedBox(width: 10),
+          ProjectMark(session: session, row: row, size: 32),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              row.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                _Under(row: row),
+              ],
             ),
           ),
-          Text(row.folder, style: TextStyle(fontSize: 13, color: t.dim)),
           Icon(LucideIcons.chevronRight, size: 17, color: t.dim),
         ],
       ),
@@ -391,17 +422,24 @@ class _Working extends StatelessWidget {
           children: [
             Row(
               children: [
-                AgentIcon(row.icon, size: 20),
-                const SizedBox(width: 10),
+                ProjectMark(session: session, row: row, size: 34),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    row.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      _Under(row: row),
+                    ],
                   ),
                 ),
                 if (row.since > 0) ...[
@@ -413,7 +451,7 @@ class _Working extends StatelessWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 11),
             Watched(
               session: session,
               id: row.id,
@@ -445,6 +483,7 @@ class _Working extends StatelessWidget {
 class ThreadTile extends StatelessWidget {
   const ThreadTile({
     super.key,
+    required this.session,
     required this.row,
     required this.onTap,
     this.onLongPress,
@@ -452,6 +491,7 @@ class ThreadTile extends StatelessWidget {
     this.shown = false,
     this.found,
   });
+  final Session session;
   final ThreadRow row;
 
   /// What was searched for, where it stands in the messages.
@@ -466,11 +506,6 @@ class ThreadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = row, t = context.tones;
-    final where = [
-      if (r.folder.isNotEmpty) r.folder,
-      if (r.branch.isNotEmpty) r.branch,
-      if (r.folder.isEmpty && r.model.isNotEmpty) r.model,
-    ].join('  ·  ');
     return Tap(
       scale: 0.985,
       onTap: onTap,
@@ -487,7 +522,7 @@ class ThreadTile extends StatelessWidget {
         child: Row(
           children: [
             if (chosen == null)
-              _Sign(row: r)
+              _Sign(session: session, row: r)
             else
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -512,15 +547,17 @@ class ThreadTile extends StatelessWidget {
                       color: r.settled ? t.muted : t.text,
                     ),
                   ),
-                  if ((found ?? where).isNotEmpty) ...[
+                  if (found case final text?) ...[
                     const SizedBox(height: 3),
                     Text(
-                      found ?? where,
-                      maxLines: found == null ? 1 : 2,
+                      text,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: t.dim),
                     ),
                   ],
+                  const SizedBox(height: 4),
+                  _Under(row: r),
                 ],
               ),
             ),
@@ -551,9 +588,91 @@ class ThreadTile extends StatelessWidget {
   }
 }
 
-/// The agent, with how its thread stands at the corner, as in the desktop's tabs.
+/// Under a thread's title: who worked in it, and where.
+class _Under extends StatelessWidget {
+  const _Under({required this.row});
+  final ThreadRow row;
+  @override
+  Widget build(BuildContext context) {
+    final r = row;
+    final where = [
+      if (r.folder.isNotEmpty) r.folder,
+      if (r.branch.isNotEmpty) r.branch,
+      if (r.folder.isEmpty && r.model.isNotEmpty) r.model,
+    ].join('  ·  ');
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 18),
+      child: Row(
+        children: [
+          if (r.agents.isNotEmpty) ...[
+            AgentIcons(r.agents),
+            const SizedBox(width: 9),
+          ],
+          Expanded(
+            child: Text(
+              where,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: context.tones.dim),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A thread's project by its logo, or by its first letter when it has none.
+class ProjectMark extends StatelessWidget {
+  const ProjectMark({
+    super.key,
+    required this.session,
+    required this.row,
+    this.size = 38,
+  });
+  final Session session;
+  final ThreadRow row;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tones;
+    final name = row.folder == noProject ? '' : row.folder;
+    final sign = name.isEmpty
+        ? Icon(LucideIcons.messageSquare, size: size * 0.47, color: t.muted)
+        : Text(
+            name.characters.first.toUpperCase(),
+            // It fills its place already.
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontSize: size * 0.44,
+              height: 1,
+              fontWeight: FontWeight.w600,
+              color: t.muted,
+            ),
+          );
+    final tile = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(color: t.hover, shape: squircle(size * 0.3)),
+      child: sign,
+    );
+    return name.isEmpty || row.cwd.isEmpty
+        ? tile
+        : ProjectIcon(
+            key: ValueKey(row.cwd),
+            session: session,
+            path: row.cwd,
+            size: size,
+            or: tile,
+          );
+  }
+}
+
+/// The project, with how its thread stands at the corner, as in the desktop's tabs.
 class _Sign extends StatelessWidget {
-  const _Sign({required this.row});
+  const _Sign({required this.session, required this.row});
+  final Session session;
   final ThreadRow row;
   @override
   Widget build(BuildContext context) {
@@ -566,15 +685,15 @@ class _Sign extends StatelessWidget {
         ? (LucideIcons.pin, t.dim)
         : (null, t.dim);
     return SizedBox.square(
-      dimension: 34,
+      dimension: 38,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Center(child: AgentIcon(row.icon, size: 25)),
+          ProjectMark(session: session, row: row),
           if (row.working || icon != null)
             Positioned(
-              right: -3,
-              bottom: -2,
+              right: -5,
+              bottom: -4,
               child: Container(
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
@@ -723,7 +842,7 @@ class _ProjectsState extends State<_Projects> {
         Line(
           inset: 20,
           icon: LucideIcons.messageSquare,
-          title: 'No project',
+          title: noProject,
           subtitle: 'It gets an empty folder of its own',
           onTap: () => Navigator.pop(context, ('',)),
         ),
@@ -738,35 +857,41 @@ class ProjectIcon extends StatefulWidget {
     required this.session,
     required this.path,
     this.size = 20,
+    this.or,
   });
   final Session session;
   final String path;
   final double size;
+
+  /// For a project without a logo. A folder otherwise.
+  final Widget? or;
   @override
   State<ProjectIcon> createState() => _ProjectIconState();
 }
 
 class _ProjectIconState extends State<ProjectIcon> {
-  late final Future<Uint8List?> _icon = widget.session.desktop
-      .projectIcon(folder: widget.path)
-      .catchError((Object _) => null);
   @override
   Widget build(BuildContext context) {
-    final folder = Icon(
-      LucideIcons.folder,
-      size: widget.size,
-      color: context.tones.muted,
-    );
+    final folder =
+        widget.or ??
+        Icon(LucideIcons.folder, size: widget.size, color: context.tones.muted);
     return SizedBox.square(
       dimension: widget.size,
-      child: FutureBuilder(
-        future: _icon,
-        builder: (_, i) => i.data == null
-            ? folder
-            : ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(5),
-                child: Image.memory(i.data!, errorBuilder: (_, _, _) => folder),
-              ),
+      child: ListenableBuilder(
+        listenable: widget.session.icons,
+        builder: (_, _) => switch (widget.session.icons.of(widget.path)) {
+          null => folder,
+          final icon => ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(widget.size * 0.24),
+            child: Image.memory(
+              icon,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, _, _) => folder,
+            ),
+          ),
+        },
       ),
     );
   }

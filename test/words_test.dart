@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart' hide Step;
@@ -9,6 +10,7 @@ import 'package:terminalvibe_mobile/theme.dart';
 import 'package:terminalvibe_mobile/themes.dart';
 import 'package:terminalvibe_mobile/voice.dart';
 import 'package:terminalvibe_mobile/widgets/code.dart';
+import 'package:terminalvibe_mobile/widgets/common.dart';
 import 'package:terminalvibe_mobile/widgets/markdown.dart';
 import 'package:terminalvibe_mobile/widgets/steps.dart';
 
@@ -30,6 +32,27 @@ Step step(
 );
 
 void main() {
+  test('every agent the desktop knows has its logo', () {
+    // Its own, and those of the ACP Registry.
+    const all =
+        'claude codex gemini antigravity opencode cursor-agent copilot amp qwen aider zcode '
+        'amp-acp antigravity-acp auggie autohand bob claude-acp cline codebuddy-code codex-acp cortex-code '
+        'corust-agent crow-cli cursor deepagents devin dimcode dirac factory-droid fast-agent github-copilot-cli '
+        'gitlab-duo glm-acp-agent goose grok-build harn junie kilo kimchi kimi kimi-code kiro minimax-code '
+        'minion-code mistral-vibe muse-code nova opencode-v2 pi-acp poolside qoder qwen-code sigit stakpak vtcode';
+    for (final n in all.split(' ')) {
+      final f = File('assets/agents/${AgentIcon.logo(n)}.png');
+      expect(f.existsSync(), isTrue, reason: n);
+    }
+  });
+  test('a thread without a project isn’t called by its number', () {
+    expect(
+      projectName(r'C:\Users\me\.terminalvibe\scratch\7814f66c-8634'),
+      noProject,
+    );
+    expect(projectName('/home/me/.terminalvibe/scratch/7814f66c/'), noProject);
+    expect(projectName('/home/me/scratch/app'), 'app');
+  });
   test('what in a reply opens as a file', () {
     for (final s in ['lib/main.dart', 'main.rs', 'src/a.ts:12', 'README.md']) {
       expect(looksLikeFile(s), isTrue, reason: s);

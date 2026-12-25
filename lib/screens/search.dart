@@ -164,12 +164,14 @@ class _SearchState extends State<_Search> {
                 if (hits.isNotEmpty) const SectionTitle('Threads'),
                 for (final r in words.isEmpty ? hits.take(8) : hits)
                   ThreadTile(
+                    session: s,
                     row: r,
                     onTap: () => away(() => app.openThread(r.id)),
                   ),
                 if (said.isNotEmpty) const SectionTitle('In the messages'),
                 for (final (r, text) in said)
                   ThreadTile(
+                    session: s,
                     row: r,
                     found: text,
                     onTap: () => away(() => app.openThread(r.id)),
@@ -181,13 +183,13 @@ class _SearchState extends State<_Search> {
                     onTap: () => away(f),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 23,
+                        horizontal: 27,
                         vertical: 13,
                       ),
                       child: Row(
                         children: [
                           Icon(icon, size: 19, color: t.muted),
-                          const SizedBox(width: 19),
+                          const SizedBox(width: 24),
                           Expanded(
                             child: Text(
                               label,

@@ -18,11 +18,7 @@ Json? pageIn(Json tree, String id) {
     }
   }
 
-  rows(tree['pinned']).forEach(look);
-  for (final e in rows(tree['list'])) {
-    if (e['workspace'] is Json) look(e['workspace'] as Json);
-    rows(e['workspaces']).forEach(look);
-  }
+  spacesOf(tree).forEach(look);
   return found;
 }
 

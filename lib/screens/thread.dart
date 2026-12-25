@@ -121,16 +121,19 @@ class _ThreadScreenState extends State<ThreadScreen> {
 
   Future<void> _chooseFolder() async {
     final f = await chooseFolder(context, _s);
-    if (f == null || !mounted) return;
+    if (f != null && mounted) await _workIn(f.$1);
+  }
+
+  Future<void> _workIn(String folder) async {
     await _making;
     if (!mounted) return;
     final old = _unused ? _id : null;
     setState(() {
       _detach();
-      _folder = f.$1;
+      _folder = folder;
       _unused = false;
     });
-    _app.store.setFolder(f.$1);
+    _app.store.setFolder(folder);
     if (old != null) {
       unawaited(_s.desktop.delete(thread: old).catchError((Object _) {}));
     }
@@ -450,7 +453,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
 
   Widget _title(Tones t, ThreadHead? h, String title) {
     final where = [
-      if (h != null && h.cwd.isNotEmpty) folderName(h.cwd),
+      if (h != null && h.cwd.isNotEmpty) projectName(h.cwd),
       if (h != null && h.branch.isNotEmpty) h.branch,
     ].join('  ·  ');
     return Column(
@@ -482,7 +485,14 @@ class _ThreadScreenState extends State<ThreadScreen> {
   /// Nothing was said yet: what the desktop shows then, too.
   Widget _hero(Tones t, ThreadHead? h) {
     final folder = h?.cwd ?? _folder ?? '';
-    final none = widget.id == null && (_folder ?? '').isEmpty;
+    final none = widget.id == null
+        ? (_folder ?? '').isEmpty
+        : projectName(folder) == noProject;
+    final near = [
+      if (widget.id == null)
+        for (final p in projectsOf(_s.threads?.rows ?? const []))
+          if (p.$1 != noProject && p.$2.isNotEmpty && p.$2 != folder) p,
+    ].take(4).toList();
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         reverse: true,
@@ -502,13 +512,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 filterQuality: FilterQuality.medium,
               ),
               const SizedBox(height: 20),
-              const Text(
-                'What should we work on?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 25,
-                  letterSpacing: -0.5,
-                  fontWeight: FontWeight.w600,
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  'What should we work on?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 25,
+                    height: 1.2,
+                    letterSpacing: -0.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -516,8 +530,16 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Pill(
-                    icon: LucideIcons.folder,
-                    label: none ? 'No project' : folderName(folder),
+                    icon: none ? LucideIcons.folder : null,
+                    leading: none
+                        ? null
+                        : ProjectIcon(
+                            key: ValueKey(folder),
+                            session: _s,
+                            path: folder,
+                            size: 17,
+                          ),
+                    label: none ? noProject : projectName(folder),
                     trailing: widget.id == null
                         ? LucideIcons.chevronDown
                         : null,
@@ -531,6 +553,35 @@ class _ThreadScreenState extends State<ThreadScreen> {
                   ],
                 ],
               ),
+              if (near.isNotEmpty) ...[
+                const SizedBox(height: 30),
+                Text(
+                  'Recent projects',
+                  style: TextStyle(fontSize: 13, color: t.dim),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (name, cwd) in near)
+                        Pill(
+                          leading: ProjectIcon(
+                            key: ValueKey(cwd),
+                            session: _s,
+                            path: cwd,
+                            size: 17,
+                          ),
+                          label: name,
+                          onTap: () => _workIn(cwd),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
             ],
           ),

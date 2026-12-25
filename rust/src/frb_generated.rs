@@ -5080,6 +5080,7 @@ impl SseDecode for crate::api::types::ThreadRow {
         let mut var_since = <i64>::sse_decode(deserializer);
         let mut var_harness = <String>::sse_decode(deserializer);
         let mut var_icon = <String>::sse_decode(deserializer);
+        let mut var_agents = <Vec<String>>::sse_decode(deserializer);
         let mut var_model = <String>::sse_decode(deserializer);
         let mut var_pinned = <bool>::sse_decode(deserializer);
         let mut var_open = <bool>::sse_decode(deserializer);
@@ -5099,6 +5100,7 @@ impl SseDecode for crate::api::types::ThreadRow {
             since: var_since,
             harness: var_harness,
             icon: var_icon,
+            agents: var_agents,
             model: var_model,
             pinned: var_pinned,
             open: var_open,
@@ -6330,6 +6332,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ThreadRow {
             self.since.into_into_dart().into_dart(),
             self.harness.into_into_dart().into_dart(),
             self.icon.into_into_dart().into_dart(),
+            self.agents.into_into_dart().into_dart(),
             self.model.into_into_dart().into_dart(),
             self.pinned.into_into_dart().into_dart(),
             self.open.into_into_dart().into_dart(),
@@ -7506,6 +7509,7 @@ impl SseEncode for crate::api::types::ThreadRow {
         <i64>::sse_encode(self.since, serializer);
         <String>::sse_encode(self.harness, serializer);
         <String>::sse_encode(self.icon, serializer);
+        <Vec<String>>::sse_encode(self.agents, serializer);
         <String>::sse_encode(self.model, serializer);
         <bool>::sse_encode(self.pinned, serializer);
         <bool>::sse_encode(self.open, serializer);

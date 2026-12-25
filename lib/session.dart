@@ -16,7 +16,10 @@ class Session extends ChangeNotifier {
       desktop.watchStatus().listen((s) {
         final back = s.state == LinkState.online && !online;
         status = s;
-        if (back) _look();
+        if (back) {
+          _look();
+          icons.again();
+        }
         notifyListeners();
       }),
       desktop.watchThreads().listen((t) {
@@ -38,6 +41,7 @@ class Session extends ChangeNotifier {
   );
 
   final Desktop desktop;
+  late final icons = ProjectIcons(desktop);
 
   /// As the phone calls it: it can be renamed here.
   Paired paired;
@@ -165,6 +169,7 @@ class Session extends ChangeNotifier {
     }
     _open.clear();
     _attention.close();
+    icons.dispose();
     desktop.close();
     super.dispose();
   }
@@ -200,6 +205,44 @@ class ThreadStore extends ChangeNotifier {
   void dispose() {
     _sub.cancel();
     desktop.unwatchThread(id: id);
+    super.dispose();
+  }
+}
+
+/// The projects' logos, each asked for once: a list that scrolls shows them again and again.
+class ProjectIcons extends ChangeNotifier {
+  ProjectIcons(this._desktop);
+  final Desktop _desktop;
+  final _got = <String, Uint8List?>{};
+  final _asked = <String>{};
+  bool _over = false;
+
+  /// None: not here yet, or the project has none.
+  Uint8List? of(String folder) {
+    if (!_got.containsKey(folder) && _asked.add(folder)) {
+      unawaited(_ask(folder));
+    }
+    return _got[folder];
+  }
+
+  /// Those that couldn't be had while it was away are asked for again.
+  void again() {
+    _asked.removeWhere((f) => !_got.containsKey(f));
+    notifyListeners();
+  }
+
+  Future<void> _ask(String folder) async {
+    try {
+      _got[folder] = await _desktop.projectIcon(folder: folder);
+      if (!_over && _got[folder] != null) notifyListeners();
+    } catch (_) {
+      // Then when the desktop is there again.
+    }
+  }
+
+  @override
+  void dispose() {
+    _over = true;
     super.dispose();
   }
 }

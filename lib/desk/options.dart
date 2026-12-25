@@ -88,20 +88,26 @@ class _OptionsScreenState extends State<OptionsScreen> {
             onChanged: (_) => setState(() {}),
           ),
           if (q.isEmpty)
-            for (final (i, c) in l.indexed)
-              IndexLine(
-                '${c['name']}',
-                '',
-                below: [
-                  for (final h in {
-                    for (final g in rows(c['groups'])) '${g['head']}',
-                  })
-                    if (h != c['name']) h,
-                ].join(', '),
-                last: i == l.length - 1,
-                onTap: () =>
-                    push(context, OptionsScreen(session: s, at: '${c['id']}')),
-              )
+            Group(
+              color: t.surface,
+              children: [
+                for (final c in l)
+                  Line(
+                    title: '${c['name']}',
+                    subtitle: [
+                      for (final h in {
+                        for (final g in rows(c['groups'])) '${g['head']}',
+                      })
+                        if (h != c['name']) h,
+                    ].join(', '),
+                    chevron: true,
+                    onTap: () => push(
+                      context,
+                      OptionsScreen(session: s, at: '${c['id']}'),
+                    ),
+                  ),
+              ],
+            )
           else if (hits.isEmpty)
             const Blank(title: 'No such setting')
           else

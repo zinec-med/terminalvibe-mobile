@@ -40,6 +40,12 @@ List<Json> rows(Object? v) => [
     for (final e in v)
       if (e is Json) e,
 ];
+
+/// All workspaces of the desktop's `tree`, the pinned ones first, also those in folders.
+List<Json> spacesOf(Json tree) => [
+  for (final e in [...rows(tree['pinned']), ...rows(tree['list'])])
+    if (e['workspace'] case final Json w) w else ...rows(e['workspaces']),
+];
 List<String> words(Object? v) => [
   if (v is List)
     for (final e in v)

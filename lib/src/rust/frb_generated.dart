@@ -4119,8 +4119,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ThreadRow dco_decode_thread_row(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return ThreadRow(
       id: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -4133,13 +4133,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       since: dco_decode_i_64(arr[8]),
       harness: dco_decode_String(arr[9]),
       icon: dco_decode_String(arr[10]),
-      model: dco_decode_String(arr[11]),
-      pinned: dco_decode_bool(arr[12]),
-      open: dco_decode_bool(arr[13]),
-      settled: dco_decode_bool(arr[14]),
-      asks: dco_decode_bool(arr[15]),
-      draft: dco_decode_bool(arr[16]),
-      done: dco_decode_bool(arr[17]),
+      agents: dco_decode_list_String(arr[11]),
+      model: dco_decode_String(arr[12]),
+      pinned: dco_decode_bool(arr[13]),
+      open: dco_decode_bool(arr[14]),
+      settled: dco_decode_bool(arr[15]),
+      asks: dco_decode_bool(arr[16]),
+      draft: dco_decode_bool(arr[17]),
+      done: dco_decode_bool(arr[18]),
     );
   }
 
@@ -5481,6 +5482,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_since = sse_decode_i_64(deserializer);
     var var_harness = sse_decode_String(deserializer);
     var var_icon = sse_decode_String(deserializer);
+    var var_agents = sse_decode_list_String(deserializer);
     var var_model = sse_decode_String(deserializer);
     var var_pinned = sse_decode_bool(deserializer);
     var var_open = sse_decode_bool(deserializer);
@@ -5500,6 +5502,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       since: var_since,
       harness: var_harness,
       icon: var_icon,
+      agents: var_agents,
       model: var_model,
       pinned: var_pinned,
       open: var_open,
@@ -6673,6 +6676,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.since, serializer);
     sse_encode_String(self.harness, serializer);
     sse_encode_String(self.icon, serializer);
+    sse_encode_list_String(self.agents, serializer);
     sse_encode_String(self.model, serializer);
     sse_encode_bool(self.pinned, serializer);
     sse_encode_bool(self.open, serializer);

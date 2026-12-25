@@ -1215,6 +1215,9 @@ class ThreadRow {
   final PlatformInt64 since;
   final String harness;
   final String icon;
+
+  /// All that worked in it, the newest first.
+  final List<String> agents;
   final String model;
   final bool pinned;
   final bool open;
@@ -1235,6 +1238,7 @@ class ThreadRow {
     required this.since,
     required this.harness,
     required this.icon,
+    required this.agents,
     required this.model,
     required this.pinned,
     required this.open,
@@ -1257,6 +1261,7 @@ class ThreadRow {
       since.hashCode ^
       harness.hashCode ^
       icon.hashCode ^
+      agents.hashCode ^
       model.hashCode ^
       pinned.hashCode ^
       open.hashCode ^
@@ -1281,6 +1286,7 @@ class ThreadRow {
           since == other.since &&
           harness == other.harness &&
           icon == other.icon &&
+          agents == other.agents &&
           model == other.model &&
           pinned == other.pinned &&
           open == other.open &&
