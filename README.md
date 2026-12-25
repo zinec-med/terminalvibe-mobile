@@ -40,7 +40,7 @@ Both have to be in the same network, or in the same VPN such as Tailscale. There
 
 ## Build it
 
-You need [Flutter 3.50](https://docs.flutter.dev/get-started/install) and [Rust](https://rustup.rs); the right Rust version and its targets install themselves.
+You need [Flutter 3.50](https://docs.flutter.dev/get-started/install) and [Rust](https://rustup.rs), and for Android Java 21; the right Rust version and its targets install themselves.
 
 ```bash
 flutter run
