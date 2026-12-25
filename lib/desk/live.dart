@@ -497,20 +497,30 @@ class _PaneState extends State<Pane> {
                   ),
                 ),
                 Positioned(
-                  left: 24,
-                  right: 24,
+                  left: 16,
+                  right: 16,
                   bottom: 14,
                   child: IgnorePointer(
                     child: AnimatedOpacity(
                       opacity: _moved || _mark != null ? 0 : 1,
                       duration: const Duration(milliseconds: 260),
-                      child: Text(
-                        'Slide to move the pointer, tap to click.\nTwo fingers scroll, or look closer.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.45,
-                          color: t.muted,
+                      child: Center(
+                        child: Glass(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 11,
+                            ),
+                            child: Text(
+                              'Slide to move the pointer, tap to click.\nTwo fingers scroll, or look closer.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.45,
+                                color: t.muted,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -958,6 +968,10 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_lying) {
+      _lying = false;
+      _system();
+    }
     _feed
       ..removeListener(_news)
       ..dispose();
@@ -995,49 +1009,77 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
     r == null ? _lens.out() : _lens.show(r);
   }
 
+  // Upright or lying down, they stay what they are.
+  final _paneKey = GlobalKey(), _keysKey = GlobalKey(), _turnKey = GlobalKey();
+  bool _lying = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    final now = size.width > size.height && size.width < 1000;
+    if (now == _lying) return;
+    _lying = now;
+    _system();
+  }
+
+  /// Lying down there is no room for the phone's own bars.
+  void _system() => SystemChrome.setEnabledSystemUIMode(
+    _lying ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+  );
+
+  List<Widget> _tools(Tones t) => [
+    IconBtn(
+      LucideIcons.mousePointer2,
+      label: 'Pointer',
+      color: _points ? t.accent : t.text,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _pointer = !_points);
+      },
+    ),
+    IconBtn(
+      LucideIcons.keyboard,
+      label: 'Keyboard',
+      color: _focus.hasFocus ? t.accent : t.text,
+      onTap: () => _focus.hasFocus ? _focus.unfocus() : _focus.requestFocus(),
+    ),
+    Turn(key: _turnKey, color: t.text),
+  ];
+
+  Widget _pane() => Pane(
+    key: _paneKey,
+    feed: _feed,
+    lens: _lens,
+    pointer: _points,
+    onTouch: () {
+      _touched = true;
+      // What it had there already counts, too.
+      Timer(const Duration(milliseconds: 450), _news);
+    },
+  );
+
+  Future<void> _choose() => showActions(context, 'Look at', [
+    (LucideIcons.monitor, 'Whole window', () => _show(null)),
+    for (final p in _feed.panes)
+      (kindSign('${p['kind']}'), '${p['label']}', () => _show('${p['id']}')),
+  ]);
+
   @override
   Widget build(BuildContext context) {
     final t = context.tones, panes = _feed.panes;
+    if (_lying) return _wide(t);
     final low = MediaQuery.viewPaddingOf(context).bottom;
     return Scaffold(
       backgroundColor: t.back,
       appBar: TopBar(
         title: widget.title ?? widget.session.name,
         subtitle: '${_feed.about['workspace'] ?? 'Live window'}',
-        actions: [
-          IconBtn(
-            LucideIcons.mousePointer2,
-            label: 'Pointer',
-            color: _points ? t.accent : t.text,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _pointer = !_points);
-            },
-          ),
-          IconBtn(
-            LucideIcons.keyboard,
-            label: 'Keyboard',
-            color: _focus.hasFocus ? t.accent : t.text,
-            onTap: () =>
-                _focus.hasFocus ? _focus.unfocus() : _focus.requestFocus(),
-          ),
-          Turn(color: t.text),
-        ],
+        actions: _tools(t),
       ),
       body: Column(
         children: [
-          Expanded(
-            child: Pane(
-              feed: _feed,
-              lens: _lens,
-              pointer: _points,
-              onTouch: () {
-                _touched = true;
-                // What it had there already counts, too.
-                Timer(const Duration(milliseconds: 450), _news);
-              },
-            ),
-          ),
+          Expanded(child: _pane()),
           if (panes.isNotEmpty)
             SizedBox(
               height: 52,
@@ -1063,8 +1105,55 @@ class _LiveScreenState extends State<LiveScreen> with WidgetsBindingObserver {
                 ],
               ),
             ),
-          Keys(feed: _feed, focus: _focus),
+          Keys(key: _keysKey, feed: _feed, focus: _focus),
           SizedBox(height: _focus.hasFocus ? 0 : low),
+        ],
+      ),
+    );
+  }
+
+  /// Lying down the window has all the height, and what is there to press stands beside it.
+  Widget _wide(Tones t) {
+    final off = MediaQuery.viewPaddingOf(context);
+    Widget rail(List<Widget> l, {double left = 0, double right = 0}) => Padding(
+      padding: EdgeInsets.fromLTRB(left + 10, 12, right + 10, 12),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Glass(
+          child: Column(mainAxisSize: MainAxisSize.min, children: l),
+        ),
+      ),
+    );
+    return Scaffold(
+      backgroundColor: t.back,
+      body: Column(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                rail(left: off.left, [
+                  IconBtn(
+                    LucideIcons.chevronLeft,
+                    label: 'Back',
+                    size: 23,
+                    color: t.text,
+                    onTap: () => Navigator.maybePop(context),
+                  ),
+                ]),
+                Expanded(child: _pane()),
+                rail(right: off.right, [
+                  ..._tools(t),
+                  IconBtn(
+                    LucideIcons.panelsTopLeft,
+                    label: 'Look at',
+                    color: _at == null ? t.text : t.accent,
+                    onTap: _choose,
+                  ),
+                ]),
+              ],
+            ),
+          ),
+          Keys(key: _keysKey, feed: _feed, focus: _focus, bar: _focus.hasFocus),
         ],
       ),
     );
