@@ -76,10 +76,7 @@ class _AccessState extends State<_Access> {
       builder: (context, _) {
         final t = context.tones, now = _store.head?.picks;
         if (got.hasError) {
-          return SizedBox(
-            height: 240,
-            child: Blank(icon: LucideIcons.wifiOff, title: told(got.error!)),
-          );
+          return SizedBox(height: 240, child: Blank(title: told(got.error!)));
         }
         final agent = got.data?.where((a) => a.id == now?.harness).firstOrNull;
         if (now == null || agent == null) {

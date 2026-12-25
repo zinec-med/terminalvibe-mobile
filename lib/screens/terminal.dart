@@ -217,10 +217,7 @@ class _TerminalScreenState extends State<TerminalScreen>
         ],
       ),
       body: _closed
-          ? const Blank(
-              icon: LucideIcons.squareTerminal,
-              title: 'This terminal was closed',
-            )
+          ? const Blank(title: 'This terminal was closed')
           : SafeArea(
               top: false,
               child: Column(

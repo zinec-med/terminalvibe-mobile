@@ -166,7 +166,6 @@ class _UsageScreenState extends State<UsageScreen> {
     ];
     if (all.isEmpty) {
       return const Blank(
-        icon: LucideIcons.gauge,
         title: 'No limits to show',
         text: 'Claude Code, Codex and Antigravity tell them when they are signed in with a plan on the desktop.',
       );
@@ -269,7 +268,7 @@ class _UsageScreenState extends State<UsageScreen> {
   }
 
   Widget _used(Json v) {
-    final t = context.tones, cost = _tab == 'cost';
+    final cost = _tab == 'cost';
     final key = cost ? 'cost' : 'tokens';
     String told(num n) => cost ? dollars(n) : short(n);
     final total = v['totals'] as Json;
@@ -277,7 +276,6 @@ class _UsageScreenState extends State<UsageScreen> {
     final providers = rows(v['providers']);
     if (of(total, 'tokens') == 0 && _who == 'all') {
       return const Blank(
-        icon: LucideIcons.chartColumn,
         title: 'Nothing used in this time',
         text: 'It is counted from the agents’ own records on the desktop.',
       );
@@ -365,10 +363,8 @@ class _UsageScreenState extends State<UsageScreen> {
           at: _by,
           onPick: (v) => setState(() => _by = v),
         ),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
-          decoration: raised(t, 24, lift: 0.4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Column(
             children: [
               if (_by == 'model')
@@ -604,7 +600,16 @@ class _UsageBarsState extends State<UsageBars> {
   static double _round(double v) {
     if (v <= 0) return 1;
     final p = math.pow(10, (math.log(v) / math.ln10).floor()).toDouble();
-    return [1, 2, 2.5, 5, 10].map((k) => k * p).firstWhere((x) => x >= v);
+    return [
+      1,
+      1.5,
+      2,
+      3,
+      4,
+      6,
+      8,
+      10,
+    ].map((k) => k * p).firstWhere((x) => x >= v);
   }
 }
 

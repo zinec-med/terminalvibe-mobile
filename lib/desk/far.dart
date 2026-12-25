@@ -384,54 +384,52 @@ class _DialogState extends State<_Dialog> {
         ],
         if (_color != null) ...[
           const SizedBox(height: 18),
-          Wrap(
-            spacing: 9,
-            runSpacing: 9,
-            children: [
-              for (final c in _swatches)
-                Tap(
-                  label: c.isEmpty ? 'No colour' : c,
-                  onTap: () => setState(() => _color = c),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: ShapeDecoration(
-                      color: paint(c) ?? t.hover,
-                      shape: squircle(
-                        14,
-                        side: BorderSide(
-                          color: _color == c ? t.text : Colors.transparent,
-                          width: 2.4,
-                          strokeAlign: 2,
-                        ),
+          _eight([
+            for (final c in _swatches)
+              Tap(
+                label: c.isEmpty ? 'No colour' : c,
+                onTap: () => setState(() => _color = c),
+                child: Container(
+                  decoration: ShapeDecoration(
+                    color: paint(c) ?? t.hover,
+                    shape: squircle(
+                      14,
+                      side: BorderSide(
+                        color: _color == c ? t.text : Colors.transparent,
+                        width: 2.4,
+                        strokeAlign: 2,
                       ),
                     ),
-                    child: c.isEmpty
-                        ? Icon(LucideIcons.ban, size: 17, color: t.dim)
-                        : null,
                   ),
+                  child: c.isEmpty
+                      ? Icon(LucideIcons.ban, size: 17, color: t.dim)
+                      : null,
                 ),
-            ],
-          ),
+              ),
+          ]),
         ],
         if (glyphs) ...[
           const SizedBox(height: 18),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final n in ['', ...workspaceSigns])
-                IconBtn(
-                  n.isEmpty ? LucideIcons.ban : sign(n)!,
-                  label: n.isEmpty ? 'No icon' : n,
-                  box: 42,
-                  size: 19,
-                  fill: (_icon ?? '') == n ? t.active : t.tile,
-                  color: (_icon ?? '') == n ? t.text : t.muted,
-                  onTap: () => setState(() => _icon = n),
+          _eight([
+            for (final n in ['', ...workspaceSigns])
+              Tap(
+                label: n.isEmpty ? 'No icon' : n,
+                onTap: () => setState(() => _icon = n),
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: (_icon ?? '') == n ? t.active : null,
+                    shape: squircle(14),
+                  ),
+                  child: Icon(
+                    n.isEmpty ? LucideIcons.ban : sign(n)!,
+                    size: 20,
+                    color: (_icon ?? '') == n
+                        ? paint(_color) ?? t.text
+                        : t.muted,
+                  ),
                 ),
-            ],
-          ),
+              ),
+          ]),
         ],
         if (_again != null) ...[
           const SizedBox(height: 14),
@@ -477,4 +475,15 @@ class _DialogState extends State<_Dialog> {
       ],
     );
   }
+
+  /// Colours and icons stand in the same eight columns.
+  Widget _eight(List<Widget> l) => GridView.count(
+    crossAxisCount: 8,
+    mainAxisSpacing: 9,
+    crossAxisSpacing: 9,
+    shrinkWrap: true,
+    padding: EdgeInsets.zero,
+    physics: const NeverScrollableScrollPhysics(),
+    children: l,
+  );
 }

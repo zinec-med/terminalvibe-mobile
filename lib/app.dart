@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'desk/more.dart';
 import 'notify.dart';
 import 'screens/home.dart';
 import 'screens/pair.dart';
@@ -208,7 +209,11 @@ class AppState extends State<App> with WidgetsBindingObserver {
     final context = _nav.currentContext, nav = _nav.currentState;
     if (context == null || nav == null) return;
     // The list has the question itself.
-    if (listShown && (wide || !nav.canPop())) return;
+    if (a.thread != Session.secretThread &&
+        listShown &&
+        (wide || !nav.canPop())) {
+      return;
+    }
     _messenger.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -220,7 +225,14 @@ class AppState extends State<App> with WidgetsBindingObserver {
       );
   }
 
-  void openThread(String id) => _open(Beside(id: id));
+  void openThread(String id) {
+    if (id != Session.secretThread) return _open(Beside(id: id));
+    final s = _session;
+    if (s?.reach == null || threadsShown.lastOrNull == id) return;
+    _nav.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => SecretsScreen(session: s!)),
+    );
+  }
 
   /// A thread that begins with the first message.
   void openNew([String? folder]) => _open(Beside(folder: folder));
@@ -318,7 +330,6 @@ class _Locked extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: context.tones.back,
     child: Blank(
-      icon: LucideIcons.lock,
       title: 'TerminalVibe is locked',
       action: FilledButton(onPressed: onTap, child: const Text('Unlock')),
     ),

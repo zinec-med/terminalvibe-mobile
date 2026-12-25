@@ -149,7 +149,6 @@ class _FileScreenState extends State<FileScreen> {
         body: Builder(
           builder: (context) => l.hasError
               ? Blank(
-                  icon: LucideIcons.wifiOff,
                   title: told(l.error!),
                   action: OutlinedButton(
                     onPressed: () => setState(() => _file = _load()),
@@ -159,16 +158,11 @@ class _FileScreenState extends State<FileScreen> {
               : f == null
               ? const Center(child: Pulse(size: 24))
               : switch (f.state) {
-                  FileState.folder => const Blank(
-                    icon: LucideIcons.folder,
-                    title: 'This is a folder',
-                  ),
+                  FileState.folder => const Blank(title: 'This is a folder'),
                   FileState.missing => const Blank(
-                    icon: LucideIcons.fileX,
                     title: 'There is no such file any more',
                   ),
                   FileState.unreadable => Blank(
-                    icon: LucideIcons.fileX,
                     title: 'It can’t be shown',
                     text: f.text,
                   ),
@@ -412,7 +406,6 @@ class PictureScreen extends StatelessWidget {
           ? const Center(child: Pulse(size: 24))
           : b.data == null
           ? Blank(
-              icon: LucideIcons.imageOff,
               title: 'The picture can’t be shown',
               text: b.hasError ? told(b.error!) : '',
             )
@@ -514,14 +507,11 @@ class _FindFileScreenState extends State<FindFileScreen> {
         ],
       ),
       body: _error != null
-          ? Blank(icon: LucideIcons.wifiOff, title: _error!)
+          ? Blank(title: _error!)
           : l == null
           ? const Center(child: Pulse(size: 24))
           : l.isEmpty
-          ? const Blank(
-              icon: LucideIcons.fileSearch,
-              title: 'No file like that',
-            )
+          ? const Blank(title: 'No file like that')
           : ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 6),
               itemCount: l.length,

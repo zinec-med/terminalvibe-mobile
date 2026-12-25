@@ -71,14 +71,12 @@ class _TerminalsPageState extends State<TerminalsPage> {
               Expanded(
                 child: l != null
                     ? const Blank(
-                        icon: LucideIcons.squareTerminal,
                         title: 'No terminal is open',
                         text: 'A new one opens on the desktop as well.',
                       )
                     : widget.session.online
                     ? const Center(child: Pulse(size: 26))
                     : const Blank(
-                        icon: LucideIcons.wifiOff,
                         title: 'Terminals need the desktop',
                         text: 'They appear as soon as it is reached.',
                       ),

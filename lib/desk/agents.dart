@@ -63,7 +63,7 @@ class _AgentsScreenState extends State<AgentsScreen> {
           leading: AgentIcon('${p['bin']}', size: 21),
           title: '${p['name']}',
           subtitle: [
-            if (there) '${p['version'] ?? 'Installed'}' else 'Not installed',
+            if (there) '${p['version'] ?? 'Installed'}',
             if (there && p['enabled'] == false) 'Off',
             if (up?['status'] == 'available') '${up!['latest']} is there',
           ].join('  ·  '),
@@ -176,7 +176,7 @@ class _AgentScreenState extends State<AgentScreen> {
       if (p.isEmpty) {
         return const DeskPage(
           title: 'Agent',
-          children: [Blank(icon: LucideIcons.bot, title: 'It is gone')],
+          children: [Blank(title: 'It is gone')],
         );
       }
       final args = words(p['args']), env = rows(p['env']);
@@ -762,7 +762,7 @@ class _AddAgentScreenState extends State<AddAgentScreen> {
           load: () async =>
               rows(await s.far.run('acp-registry:search', [_find.text.trim()])),
           builder: (context, l, _) => l.isEmpty
-              ? const Blank(icon: LucideIcons.searchX, title: 'None like that')
+              ? const Blank(title: 'None like that')
               : Group(
                   children: [
                     for (final a in l)

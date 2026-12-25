@@ -280,10 +280,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
         ],
       ),
       body: store?.gone ?? false
-          ? const Blank(
-              icon: LucideIcons.messageSquareX,
-              title: 'This thread was deleted on the desktop',
-            )
+          ? const Blank(title: 'This thread was deleted on the desktop')
           : Column(
               children: [
                 Expanded(
@@ -298,7 +295,6 @@ class _ThreadScreenState extends State<ThreadScreen> {
                               : _id != null && h == null
                               ? _s.status.state == LinkState.offline
                                     ? Blank(
-                                        icon: LucideIcons.wifiOff,
                                         title: 'Can’t reach ${_s.name}',
                                         text: 'This thread hasn’t been opened on this phone before. It appears as soon as the desktop answers.',
                                         action: Pill(

@@ -187,7 +187,6 @@ class _GitScreenState extends State<GitScreen> {
         children: [
           if (branch.isEmpty)
             Blank(
-              icon: LucideIcons.gitBranch,
               title: _dir == null ? 'No project yet' : 'No Git here',
               text: _dir == null
                   ? 'A workspace with a folder shows up here.'
@@ -254,7 +253,7 @@ class _GitScreenState extends State<GitScreen> {
                     ),
                 ],
               ),
-            const SectionTitle('Branches'),
+            if (branches.isNotEmpty) const SectionTitle('Branches'),
             if (branches.length > 7)
               SearchField(
                 controller: _find,
@@ -394,7 +393,6 @@ class _PullsScreenState extends State<PullsScreen> {
           _repos = words(v['repos']);
           if (v['error'] != null) {
             return Blank(
-              icon: LucideIcons.gitPullRequest,
               title: v['auth'] == true
                   ? 'Not signed in to GitHub'
                   : 'Nothing to show',
@@ -420,9 +418,6 @@ class _PullsScreenState extends State<PullsScreen> {
               });
           if (l.isEmpty) {
             return Blank(
-              icon: _what == 'pulls'
-                  ? LucideIcons.gitPullRequest
-                  : LucideIcons.circleDot,
               title: 'None open',
               text: _repos.isEmpty
                   ? 'None of the projects is on GitHub.'

@@ -187,28 +187,33 @@ class _HubPageState extends State<HubPage> {
               ),
             const SizedBox(height: 14),
             if (waits > 0)
-              _Entry(
+              Entry(
                 'Secrets',
                 waits == 1 ? 'an agent asks' : '$waits asked for',
                 ink: t.warn,
                 onTap: () => _go(SecretsScreen(session: s)),
               ),
-            _Entry(
+            Entry(
               'Workspaces',
               spaces.map((w) => w['label']).join(', '),
               onTap: () => _go(SpacesScreen(session: s)),
             ),
-            _Entry(
+            Entry(
               'Files',
               _folder.isEmpty ? '~' : base(_folder),
-              onTap: () => _go(FolderScreen(session: s, path: _folder)),
+              onTap: () => _go(
+                FolderScreen(
+                  session: s,
+                  path: _folder.isEmpty ? null : _folder,
+                ),
+              ),
             ),
-            _Entry(
+            Entry(
               'Browser',
               pages.isEmpty ? '' : pages.map((x) => x['label']).join(', '),
               onTap: _browse,
             ),
-            _Entry(
+            Entry(
               'Git',
               _git,
               extra: _changed == 0 ? '' : '±$_changed',
@@ -216,14 +221,14 @@ class _HubPageState extends State<HubPage> {
                 GitScreen(session: s, dir: _folder.isEmpty ? null : _folder),
               ),
             ),
-            _Entry(
+            Entry(
               'Pull requests',
               '',
               onTap: () => _go(PullsScreen(session: s)),
             ),
-            _Entry('Tasks', _tasks, onTap: () => _go(TasksScreen(session: s))),
-            _Entry('Usage', _spent, onTap: () => _go(UsageScreen(session: s))),
-            _Entry(
+            Entry('Tasks', _tasks, onTap: () => _go(TasksScreen(session: s))),
+            Entry('Usage', _spent, onTap: () => _go(UsageScreen(session: s))),
+            Entry(
               'Snippets',
               _snippets,
               last: true,
@@ -309,65 +314,6 @@ class _Strip extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-/// A line of the index: what there is, and how it stands with it now.
-class _Entry extends StatelessWidget {
-  const _Entry(
-    this.name,
-    this.now, {
-    this.extra = '',
-    this.ink,
-    this.last = false,
-    required this.onTap,
-  });
-  final String name, now, extra;
-  final Color? ink;
-  final bool last;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tones;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        height: 58,
-        margin: const EdgeInsets.symmetric(horizontal: 22),
-        decoration: last
-            ? null
-            : BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.line)),
-              ),
-        child: Row(
-          children: [
-            Text(
-              name,
-              style: TextStyle(
-                fontSize: 22,
-                letterSpacing: -0.7,
-                fontWeight: FontWeight.w500,
-                color: ink ?? t.text,
-              ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Text(
-                now,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: mono.copyWith(fontSize: 13, color: ink ?? t.muted),
-              ),
-            ),
-            if (extra.isNotEmpty) ...[
-              const SizedBox(width: 9),
-              Text(extra, style: mono.copyWith(fontSize: 13, color: t.warn)),
-            ],
-          ],
-        ),
       ),
     );
   }

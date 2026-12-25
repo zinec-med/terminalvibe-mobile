@@ -283,7 +283,6 @@ class _FolderScreenState extends State<FolderScreen> {
       },
       child: DeskPage(
         title: widget.title ?? (at == null ? 'Files' : base(at)),
-        subtitle: at,
         onRefresh: _again,
         actions: [
           if (c == null || c.folder)
@@ -345,7 +344,6 @@ class _FolderScreenState extends State<FolderScreen> {
                     child: Center(child: Pulse(size: 24)),
                   )
                 : Blank(
-                    icon: LucideIcons.cloudAlert,
                     title: 'That didn’t work',
                     text: told(_error!),
                     action: FilledButton(
@@ -356,10 +354,7 @@ class _FolderScreenState extends State<FolderScreen> {
           else ...[
             if (at != null) _Crumbs(path: at, onGo: _go),
             if (l.isEmpty)
-              Blank(
-                icon: LucideIcons.folderOpen,
-                title: hidden > 0 ? 'Only hidden files' : 'Nothing in here',
-              )
+              Blank(title: hidden > 0 ? 'Only hidden files' : 'Nothing in here')
             else
               Group(
                 children: [

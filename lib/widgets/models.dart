@@ -264,10 +264,7 @@ class _ModelSheetState extends State<ModelSheet> {
     listenable: _store,
     builder: (context, _) {
       if (_error != null) {
-        return SizedBox(
-          height: 240,
-          child: Blank(icon: LucideIcons.wifiOff, title: _error!),
-        );
+        return SizedBox(height: 240, child: Blank(title: _error!));
       }
       final agents = _agents;
       if (agents == null || _store.head == null) {

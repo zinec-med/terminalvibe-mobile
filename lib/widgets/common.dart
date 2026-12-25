@@ -653,7 +653,15 @@ class Group extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, c) in children.indexed) ...[
-            if (i > 0) Divider(indent: 52, color: t.line),
+            if (i > 0)
+              Divider(
+                indent: switch (c) {
+                  Line(icon: null, leading: null, :final inset) => inset,
+                  Line() => 52,
+                  _ => 18,
+                },
+                color: t.line,
+              ),
             c,
           ],
         ],
@@ -677,6 +685,7 @@ class Line extends StatelessWidget {
     this.chevron = false,
     this.check = false,
     this.inset = 18,
+    this.code = false,
   });
   final IconData? icon;
   final Widget? leading, trailing;
@@ -684,6 +693,9 @@ class Line extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onTap, onLongPress;
   final bool danger, chevron, check;
+
+  /// What is under the title is typed text.
+  final bool code;
   final double inset;
   @override
   Widget build(BuildContext context) {
@@ -728,12 +740,12 @@ class Line extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
-                        maxLines: 3,
+                        maxLines: code ? 2 : 6,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: (code ? mono : const TextStyle()).copyWith(
                           fontSize: 13,
                           height: 1.35,
-                          color: t.dim,
+                          color: code ? t.muted : t.dim,
                         ),
                       ),
                     ],
@@ -785,49 +797,37 @@ class SectionTitle extends StatelessWidget {
 
 /// An empty place that says what belongs there.
 class Blank extends StatelessWidget {
-  const Blank({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.text = '',
-    this.action,
-  });
-  final IconData icon;
+  const Blank({super.key, required this.title, this.text = '', this.action});
   final String title, text;
   final Widget? action;
   @override
   Widget build(BuildContext context) {
     final t = context.tones;
-    return Center(
+    return Align(
+      alignment: Alignment.centerLeft,
       child: Padding(
-        padding: const EdgeInsets.all(40),
+        padding: const EdgeInsets.fromLTRB(22, 40, 48, 40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: ShapeDecoration(
-                color: t.surface,
-                shape: squircle(22, side: BorderSide(color: t.line)),
-              ),
-              child: Icon(icon, size: 26, color: t.muted),
-            ),
-            const SizedBox(height: 18),
             Text(
               title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 30,
+                height: 1.12,
+                letterSpacing: -1.1,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             if (text.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Text(
                 text,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: t.muted, height: 1.45),
+                style: TextStyle(fontSize: 16, color: t.muted, height: 1.45),
               ),
             ],
-            if (action != null) ...[const SizedBox(height: 20), action!],
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),

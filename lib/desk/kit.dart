@@ -340,7 +340,6 @@ class _LoaderState<T> extends State<Loader<T>> {
       return const SizedBox(height: 320, child: Center(child: Pulse(size: 24)));
     }
     return Blank(
-      icon: LucideIcons.cloudAlert,
       title: 'That didn’t work',
       text: told(_error!),
       action: FilledButton(
@@ -468,4 +467,88 @@ class Tag extends StatelessWidget {
 /// The desktop's reach where it must be there: such pages are only offered then.
 extension ReachOf on Session {
   Reach get far => reach!;
+}
+
+/// A line of the index: what there is, and how it stands with it now.
+class Entry extends StatelessWidget {
+  const Entry(
+    this.name,
+    this.now, {
+    super.key,
+    this.below = '',
+    this.extra = '',
+    this.ink,
+    this.last = false,
+    required this.onTap,
+  });
+  final String name, now, extra;
+
+  /// Small, under the name: what is in there.
+  final String below;
+  final Color? ink;
+  final bool last;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tones;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: EdgeInsets.symmetric(vertical: below.isEmpty ? 0 : 13),
+        margin: const EdgeInsets.symmetric(horizontal: 22),
+        decoration: last
+            ? null
+            : BoxDecoration(
+                border: Border(bottom: BorderSide(color: t.line)),
+              ),
+        child: Row(
+          children: [
+            Flexible(
+              flex: now.isEmpty ? 1 : 0,
+              fit: now.isEmpty ? FlexFit.tight : FlexFit.loose,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 22,
+                      letterSpacing: -0.7,
+                      fontWeight: FontWeight.w500,
+                      color: ink ?? t.text,
+                    ),
+                  ),
+                  if (below.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      below,
+                      style: TextStyle(fontSize: 13.5, color: t.muted),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (now.isNotEmpty) ...[
+              const SizedBox(width: 20),
+              Expanded(
+                child: Text(
+                  now,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: mono.copyWith(fontSize: 13, color: ink ?? t.muted),
+                ),
+              ),
+            ],
+            if (extra.isNotEmpty) ...[
+              const SizedBox(width: 9),
+              Text(extra, style: mono.copyWith(fontSize: 13, color: t.warn)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

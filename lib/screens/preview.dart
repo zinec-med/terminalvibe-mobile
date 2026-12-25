@@ -148,7 +148,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
       ),
       body: _error != null
           ? Blank(
-              icon: LucideIcons.globe,
               title: 'The page didn’t open',
               text: 'A dev server often listens to its own computer only. Start it so that the network may reach it, for example with --host 0.0.0.0.',
               action: OutlinedButton(

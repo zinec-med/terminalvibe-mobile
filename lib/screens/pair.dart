@@ -244,7 +244,6 @@ class _ScanScreenState extends State<ScanScreen> {
           controller: _camera,
           onDetect: _found,
           errorBuilder: (context, e) => Blank(
-            icon: LucideIcons.cameraOff,
             title: e.errorCode == MobileScannerErrorCode.permissionDenied
                 ? 'The camera isn’t allowed'
                 : 'The camera can’t be used',

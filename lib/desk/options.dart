@@ -42,13 +42,13 @@ class _OptionsScreenState extends State<OptionsScreen> {
   });
 
   static const _pages = {
-    'themes': (LucideIcons.palette, 'Themes'),
-    'ssh': (LucideIcons.server, 'SSH hosts'),
-    'shortcuts': (LucideIcons.keyboard, 'Keyboard shortcuts'),
-    'skills': (LucideIcons.sparkles, 'Skills'),
-    'providers': (LucideIcons.bot, 'Agents'),
-    'phone': (LucideIcons.smartphone, 'Phone app'),
-    'cli': (LucideIcons.terminal, 'Command line'),
+    'themes': 'Themes',
+    'ssh': 'SSH hosts',
+    'shortcuts': 'Keyboard shortcuts',
+    'skills': 'Skills',
+    'providers': 'Agents',
+    'phone': 'Phone app',
+    'cli': 'Command line',
   };
 
   @override
@@ -88,26 +88,22 @@ class _OptionsScreenState extends State<OptionsScreen> {
             onChanged: (_) => setState(() {}),
           ),
           if (q.isEmpty)
-            Group(
-              children: [
-                for (final c in l)
-                  Line(
-                    icon: sign(c['icon']) ?? LucideIcons.settings,
-                    title: '${c['name']}',
-                    subtitle: rows(c['groups'])
-                        .map((g) => g['head'])
-                        .toSet()
-                        .join(', '),
-                    chevron: true,
-                    onTap: () => push(
-                      context,
-                      OptionsScreen(session: s, at: '${c['id']}'),
-                    ),
-                  ),
-              ],
-            )
+            for (final (i, c) in l.indexed)
+              Entry(
+                '${c['name']}',
+                '',
+                below: [
+                  for (final h in {
+                    for (final g in rows(c['groups'])) '${g['head']}',
+                  })
+                    if (h != c['name']) h,
+                ].join(', '),
+                last: i == l.length - 1,
+                onTap: () =>
+                    push(context, OptionsScreen(session: s, at: '${c['id']}')),
+              )
           else if (hits.isEmpty)
-            const Blank(icon: LucideIcons.searchX, title: 'No such setting')
+            const Blank(title: 'No such setting')
           else
             Group(
               color: t.surface,
@@ -119,15 +115,20 @@ class _OptionsScreenState extends State<OptionsScreen> {
   );
 
   List<Widget> _group(Json g, Future<void> Function() again) => [
-    SectionTitle('${g['head']}'),
+    // A page of the same name needs no heading.
+    if (rows(g['rows']).isEmpty &&
+        words(g['pages']).every((p) => _pages[p] == g['head']))
+      const SizedBox(height: 14)
+    else
+      SectionTitle('${g['head']}'),
     Group(
       children: [
         for (final r in rows(g['rows']))
           // What hangs on another setting is there when that is on.
           if (r['there'] != false) _row(r, again),
         for (final p in words(g['pages']))
-          if (_pages[p] case (final icon, final name))
-            Line(icon: icon, title: name, chevron: true, onTap: () => _page(p)),
+          if (_pages[p] case final name?)
+            Line(title: name, chevron: true, onTap: () => _page(p)),
       ],
     ),
   ];
@@ -630,6 +631,17 @@ class _Theme extends StatelessWidget {
 }
 
 /// What the desktop does by a key: here by a tap. And which key that is.
+/// Does one of the desktop's commands there, and shows here what comes of it.
+Future<void> runCommand(BuildContext context, Session s, Json c) async {
+  final v = await attempt(
+    context,
+    () async => await s.far.ask('run', [c['id']]) as Json,
+  );
+  if (v == null || !context.mounted) return;
+  say(context, '${c['name']}: done on the desktop');
+  await follow(context, s, v, title: '${c['name']}');
+}
+
 class CommandsScreen extends StatefulWidget {
   const CommandsScreen({super.key, required this.session});
   final Session session;
@@ -644,16 +656,6 @@ class _CommandsScreenState extends State<CommandsScreen> {
   void dispose() {
     _find.dispose();
     super.dispose();
-  }
-
-  Future<void> _run(Json c) async {
-    final v = await attempt(
-      context,
-      () async => await s.far.ask('run', [c['id']]) as Json,
-    );
-    if (v == null || !mounted) return;
-    say(context, '${c['name']}: done on the desktop');
-    await follow(context, s, v, title: '${c['name']}');
   }
 
   @override
@@ -676,42 +678,43 @@ class _CommandsScreenState extends State<CommandsScreen> {
                 if ('${c['name']} ${c['keys']}'.toLowerCase().contains(q))
                   Line(
                     title: '${c['name']}',
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if ('${c['keys']}'.isNotEmpty)
-                          Tag(
-                            '${c['keys']}',
-                            color: c['own'] == true ? t.accent : t.muted,
+                    trailing: Tap(
+                      label: 'Change the keys of ${c['name']}',
+                      onTap: () async {
+                        final v = await showSheet<(Json?,)>(
+                          context,
+                          (_) => _Bind(c),
+                        );
+                        if (v == null || !context.mounted) return;
+                        await attempt(
+                          context,
+                          () => s.far.ask('bind', [c['id'], v.$1]),
+                        );
+                        await again();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          '${c['keys']}'.isEmpty ? 'set' : '${c['keys']}',
+                          style: mono.copyWith(
+                            fontSize: 13,
+                            color: '${c['keys']}'.isEmpty
+                                ? t.dim
+                                : c['own'] == true
+                                ? t.accent
+                                : t.muted,
                           ),
-                        IconBtn(
-                          LucideIcons.keyboard,
-                          label: 'Change the keys',
-                          box: 36,
-                          size: 18,
-                          onTap: () async {
-                            final v = await showSheet<(Json?,)>(
-                              context,
-                              (_) => _Bind(c),
-                            );
-                            if (v == null || !context.mounted) return;
-                            await attempt(
-                              context,
-                              () => s.far.ask('bind', [c['id'], v.$1]),
-                            );
-                            await again();
-                          },
                         ),
-                      ],
+                      ),
                     ),
-                    onTap: () => _run(c),
+                    onTap: () => runCommand(context, s, c),
                   ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
             child: Text(
-              'A tap does it on the desktop now.',
+              'A tap does it on the desktop now. Tap the keys to change them.',
               style: TextStyle(fontSize: 13, color: t.dim),
             ),
           ),
@@ -862,9 +865,9 @@ class PhoneScreen extends StatelessWidget {
               for (final a in l)
                 Line(
                   icon: LucideIcons.network,
-                  title: '${at(a)}:${v['port']}',
+                  title: at(a),
                   trailing: const SizedBox(),
-                  onTap: () => copy(context, 'http://${at(a)}:${v['port']}'),
+                  onTap: () => copy(context, at(a)),
                 ),
             ],
           ),

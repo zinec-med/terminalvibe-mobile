@@ -64,12 +64,50 @@ class Session extends ChangeNotifier {
       };
       reach = r;
       notifyListeners();
+      _timer?.cancel();
+      if (r == null) return;
+      _timer = Timer.periodic(const Duration(seconds: 8), (_) => _heed());
+      await _heed();
     } on LinkError {
       // It is gone again. The next time, then.
     }
   }
 
+  Timer? _timer;
   bool _over = false;
+
+  /// How many passwords and keys agents wait for.
+  int secrets = 0;
+
+  /// An agent that asks for a secret waits five minutes, wherever the user is.
+  Future<void> _heed() async {
+    final r = reach;
+    if (r == null || !online || _over) return;
+    try {
+      final n = (await r.ask('state') as Json)['secrets'];
+      if (_over || n is! int || n == secrets) return;
+      final more = n > secrets;
+      secrets = n;
+      notifyListeners();
+      if (!more) return;
+      final l = await r.ask('secrets') as List;
+      if (_over || l.isEmpty) return;
+      final q = l.last as Json;
+      _attention.add(
+        Attention(
+          kind: AttentionKind.asks,
+          thread: secretThread,
+          title: '${q['from']} asks for ${q['name']}',
+          text: '${q['reason'] ?? ''}',
+        ),
+      );
+    } on LinkError {
+      // The next time, then.
+    }
+  }
+
+  /// Stands for the page of secrets where a thread's id is expected.
+  static const secretThread = 'terminalvibe:secrets';
 
   /// Which of the things copied on the desktop is on the phone already.
   int copied = 0;
@@ -107,6 +145,7 @@ class Session extends ChangeNotifier {
   @override
   void dispose() {
     _over = true;
+    _timer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }

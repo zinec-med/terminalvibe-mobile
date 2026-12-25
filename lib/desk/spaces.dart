@@ -161,7 +161,6 @@ class _SpacesScreenState extends State<SpacesScreen> {
               ..._folder(e, spaces),
           if (spaces.isEmpty)
             Blank(
-              icon: LucideIcons.layoutGrid,
               title: 'No workspace yet',
               action: FilledButton(
                 onPressed: () => _do('new', ['workspace']),

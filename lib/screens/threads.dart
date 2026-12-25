@@ -49,7 +49,6 @@ class _ThreadsPageState extends State<ThreadsPage> {
               Expanded(
                 child: all != null
                     ? Blank(
-                        icon: LucideIcons.messagesSquare,
                         title: 'What should we work on?',
                         text: 'Start a thread here, and it opens on the desktop as well.',
                         action: FilledButton.icon(
@@ -61,7 +60,6 @@ class _ThreadsPageState extends State<ThreadsPage> {
                     : s.online || s.status.state == LinkState.connecting
                     ? const Center(child: Pulse(size: 26))
                     : const Blank(
-                        icon: LucideIcons.wifiOff,
                         title: 'Nothing to show yet',
                         text: 'Threads appear once the desktop was reached. After that they can be read without it, too.',
                       ),
@@ -452,8 +450,12 @@ class ThreadTile extends StatelessWidget {
     this.onLongPress,
     this.chosen,
     this.shown = false,
+    this.found,
   });
   final ThreadRow row;
+
+  /// What was searched for, where it stands in the messages.
+  final String? found;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -510,11 +512,11 @@ class ThreadTile extends StatelessWidget {
                       color: r.settled ? t.muted : t.text,
                     ),
                   ),
-                  if (where.isNotEmpty) ...[
+                  if ((found ?? where).isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(
-                      where,
-                      maxLines: 1,
+                      found ?? where,
+                      maxLines: found == null ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: t.dim),
                     ),
@@ -564,22 +566,15 @@ class _Sign extends StatelessWidget {
         ? (LucideIcons.pin, t.dim)
         : (null, t.dim);
     return SizedBox.square(
-      dimension: 40,
+      dimension: 34,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: t.surface,
-              shape: squircle(14, side: BorderSide(color: t.line, width: 0.8)),
-            ),
-            child: AgentIcon(row.icon, size: 21),
-          ),
+          Center(child: AgentIcon(row.icon, size: 25)),
           if (row.working || icon != null)
             Positioned(
-              right: -4,
-              bottom: -4,
+              right: -3,
+              bottom: -2,
               child: Container(
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(

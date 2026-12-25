@@ -138,10 +138,7 @@ class _TasksScreenState extends State<TasksScreen> {
                       onChanged: (_) => setState(() {}),
                     ),
                   if (l.isEmpty)
-                    const Blank(
-                      icon: LucideIcons.cpu,
-                      title: 'Nothing runs in the terminals',
-                    )
+                    const Blank(title: 'Nothing runs in the terminals')
                   else
                     Group(
                       children: [
@@ -214,7 +211,6 @@ class _TasksScreenState extends State<TasksScreen> {
             load: () async => rows(await s.far.run('servers:list')),
             builder: (context, l, again) => l.isEmpty
                 ? const Blank(
-                    icon: LucideIcons.server,
                     title: 'No server is running',
                     text:
                         'What listens on a port of the desktop shows up here.',

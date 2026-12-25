@@ -22,7 +22,7 @@ class SkillsScreen extends StatelessWidget {
       onRefresh: again,
       children: [
         if (l.isEmpty)
-          const Blank(icon: LucideIcons.sparkles, title: 'No skill yet')
+          const Blank(title: 'No skill yet')
         else
           Group(
             children: [
@@ -115,7 +115,6 @@ class SnippetsScreen extends StatelessWidget {
       children: [
         if (l.isEmpty)
           Blank(
-            icon: LucideIcons.squareTerminal,
             title: 'No snippet yet',
             text: 'Keep the commands you type often.',
             action: FilledButton(
@@ -128,9 +127,9 @@ class SnippetsScreen extends StatelessWidget {
             children: [
               for (final (i, v) in l.indexed)
                 Line(
-                  icon: LucideIcons.chevronRight,
                   title: '${v['name']}',
-                  subtitle: '${v['cmd']}',
+                  code: true,
+                  subtitle: v['cmd'] == v['name'] ? null : '${v['cmd']}',
                   trailing: IconBtn(
                     LucideIcons.play,
                     label: 'Run',
@@ -309,7 +308,6 @@ class _HostsScreenState extends State<HostsScreen> {
         children: [
           if (l.isEmpty)
             Blank(
-              icon: LucideIcons.server,
               title: 'No host yet',
               text: 'A new terminal can start on any of them.',
               action: FilledButton(
@@ -701,10 +699,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               onChanged: (_) => setState(() {}),
             ),
           if (l.isEmpty)
-            Blank(
-              icon: LucideIcons.history,
-              title: all.isEmpty ? 'No page yet' : 'None like that',
-            )
+            Blank(title: all.isEmpty ? 'No page yet' : 'None like that')
           else
             Group(
               children: [
@@ -773,7 +768,6 @@ class SecretsScreen extends StatelessWidget {
       children: [
         if (l.isEmpty)
           const Blank(
-            icon: LucideIcons.keyRound,
             title: 'Nothing is asked for',
             text: 'When an agent on the desktop needs a password or key, it can be given here. The agent gets the name of a variable, not the value.',
           )

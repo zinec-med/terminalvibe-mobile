@@ -104,6 +104,7 @@ class _ListsState extends State<_Lists> {
                 at: _at,
                 // An older desktop can only be talked to in chats and terminals.
                 far: s.reach != null || _at == 2,
+                secrets: s.secrets,
                 asks: s.threads?.rows.where((r) => r.asks).length ?? 0,
                 onChange: (i) {
                   Scope.of(context).listShown = i == 0;
@@ -128,10 +129,11 @@ class _Dock extends StatelessWidget {
     required this.at,
     required this.far,
     required this.asks,
+    required this.secrets,
     required this.onChange,
     required this.onNew,
   });
-  final int at, asks;
+  final int at, asks, secrets;
   final bool far;
   final ValueChanged<int> onChange;
   final VoidCallback onNew;
@@ -176,7 +178,13 @@ class _Dock extends StatelessWidget {
                           child: Row(
                             children: [
                               Badge(
-                                isLabelVisible: i == 0 && asks > 0,
+                                isLabelVisible:
+                                    (i == 0
+                                        ? asks
+                                        : i == 2
+                                        ? secrets
+                                        : 0) >
+                                    0,
                                 smallSize: 8,
                                 backgroundColor: t.warn,
                                 child: Icon(
